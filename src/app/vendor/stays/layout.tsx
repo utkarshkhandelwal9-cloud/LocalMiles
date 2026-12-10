@@ -7,13 +7,16 @@ import { useStays } from "@/components/vendor/stays/useStays";
 
 const nav: VendorNavItem[] = [
   { href: "/vendor/stays", label: "Overview", icon: "grid" },
+  { href: "/vendor/stays/checkin", label: "Guest check-in", icon: "scan" },
   { href: "/vendor/stays/property", label: "Property profile", icon: "building" },
+  { href: "/vendor/stays/verification", label: "Legal verification", icon: "shield" },
   { href: "/vendor/stays/rooms", label: "Room categories", icon: "bed" },
   { href: "/vendor/stays/inventory", label: "Room inventory", icon: "layers" },
   { href: "/vendor/stays/pricing", label: "Date-wise pricing", icon: "rupee" },
   { href: "/vendor/stays/bookings", label: "Bookings", icon: "calendar" },
   { href: "/vendor/stays/guests", label: "Guest details", icon: "users" },
   { href: "/vendor/stays/photos", label: "Photos & amenities", icon: "image" },
+  { href: "/vendor/stays/refer", label: "Refer a business", icon: "gift" },
   { href: "/vendor/stays/settings", label: "Account settings", icon: "settings" },
 ];
 

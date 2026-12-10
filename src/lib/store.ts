@@ -20,8 +20,8 @@ function load(): AppState {
     const raw = window.localStorage.getItem(KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as AppState;
-      if (parsed.version === 4) state = parsed;
-      else if (parsed.version === 2 || parsed.version === 3) {
+      if (parsed.version === 5) state = parsed;
+      else if (parsed.version === 2 || parsed.version === 3 || parsed.version === 4) {
         state = upgradeState(parsed); // add newer sample data, keep everything else
         persist();
       }

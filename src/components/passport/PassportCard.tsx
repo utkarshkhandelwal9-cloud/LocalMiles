@@ -3,6 +3,7 @@ import { formatDate, plural } from "@/lib/format";
 import { passportStatus, splitCode, type PassportStatus } from "@/lib/passport";
 import { site } from "@/lib/site";
 import { CopyCode } from "./CopyCode";
+import { PassportQR } from "./PassportQR";
 
 const statusLabel: Record<PassportStatus, string> = {
   upcoming: "Activates at check-in",
@@ -50,16 +51,24 @@ export function PassportCard({
           </span>
         </div>
 
-        <div className="mt-8">
-          <p className="text-xs uppercase tracking-[0.2em] text-paper/60">Passport code</p>
-          <p className="mt-2 font-mono text-[2.6rem] font-bold leading-none tracking-[0.12em] sm:text-6xl" aria-label={`Code ${booking.code.split("").join(" ")}`}>
-            {a}
-            <span className="mx-2 text-paper/35 sm:mx-3">·</span>
-            {b}
-          </p>
-          <div className="mt-4">
-            <CopyCode code={booking.code} />
+        <div className="mt-8 flex flex-col gap-6">
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-paper/60">Passport code</p>
+            <p className="mt-2 font-mono text-[2.6rem] font-bold leading-none tracking-[0.12em] sm:text-6xl" aria-label={`Code ${booking.code.split("").join(" ")}`}>
+              {a}
+              <span className="mx-2 text-paper/35 sm:mx-3">·</span>
+              {b}
+            </p>
+            <div className="mt-4">
+              <CopyCode code={booking.code} />
+            </div>
           </div>
+          {status !== "deactivated" && (
+            <div className="flex items-center gap-4">
+              <PassportQR code={booking.code} size={124} />
+              <p className="max-w-[14rem] text-sm text-paper/75">Show this QR code at partner cafés, activities and your hotel. They scan it instead of typing the code.</p>
+            </div>
+          )}
         </div>
 
         <dl className="mt-8 grid grid-cols-2 gap-x-6 gap-y-4 text-sm sm:grid-cols-4">

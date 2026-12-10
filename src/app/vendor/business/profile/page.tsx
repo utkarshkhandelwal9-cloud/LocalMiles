@@ -7,6 +7,8 @@ import { updateBusiness, useBusiness } from "@/components/vendor/business/useBus
 import { PageHeader, Panel } from "@/components/vendor/VendorShell";
 import { Field, TextInput, emailOk, phoneOk } from "@/components/auth/Field";
 import { FormFooter } from "@/components/account/AccountSettings";
+import { isMapsUrl } from "@/lib/maps";
+import { MapsLinkField } from "@/components/vendor/MapsLinkField";
 
 export default function BusinessProfilePage() {
   const { account, data } = useBusiness();
@@ -18,7 +20,9 @@ export default function BusinessProfilePage() {
     e.preventDefault();
     if (p.name.trim().length < 2) return setMsg({ ok: false, text: "Business name is required." });
     if (!emailOk(p.contactEmail) || !phoneOk(p.contactPhone)) return setMsg({ ok: false, text: "Check the contact email and phone." });
-    updateBusiness(account.id, (d) => void (d.profile = { ...d.profile, ...p }));
+    if (p.mapsUrl && !isMapsUrl(p.mapsUrl)) return setMsg({ ok: false, text: "The Google Maps link doesn’t look right. Copy it from Share in Google Maps." });
+    // Menu, photos and ambience are edited on their own page, so keep the saved versions of those.
+    updateBusiness(account.id, (d) => void (d.profile = { ...p, mapsUrl: p.mapsUrl?.trim() || undefined, menu: d.profile.menu, gallery: d.profile.gallery, ambience: d.profile.ambience, costForTwo: d.profile.costForTwo }));
     setMsg({ ok: true, text: "Business profile saved." });
   };
 
@@ -48,6 +52,7 @@ export default function BusinessProfilePage() {
             {p.status === "live" && <p className="-mt-2 text-xs text-ink-muted">Live partners can’t change town. Passports are checked against this town.</p>}
             <Field label="Area"><TextInput value={p.area} onChange={(e) => set("area", e.target.value)} /></Field>
             <Field label="Street address"><TextInput value={p.address} onChange={(e) => set("address", e.target.value)} /></Field>
+            <MapsLinkField value={p.mapsUrl ?? ""} onChange={(v) => set("mapsUrl", v)} />
             <Field label="Contact email"><TextInput type="email" value={p.contactEmail} onChange={(e) => set("contactEmail", e.target.value)} /></Field>
             <Field label="Contact phone"><TextInput type="tel" value={p.contactPhone} onChange={(e) => set("contactPhone", e.target.value)} /></Field>
           </div>

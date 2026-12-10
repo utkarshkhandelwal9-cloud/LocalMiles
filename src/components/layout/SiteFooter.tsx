@@ -20,7 +20,7 @@ export function SiteFooter() {
           { href: "/hotels", label: "Find a hotel" },
           { href: "/offers", label: "Local perks" },
         ]} />
-        <FooterCol title="Destinations" links={destinations.slice(0, 5).map((d) => ({ href: `/destinations/${d.slug}`, label: d.name }))} />
+        <FooterCol title="Destinations" links={destinations.map((d) => ({ href: `/destinations/${d.slug}`, label: d.name }))} />
         <FooterCol title="Your trips" links={[
           { href: "/passport", label: "My Digital Passport" },
           { href: "/passport#find", label: "Find a passport by code" },
@@ -28,8 +28,7 @@ export function SiteFooter() {
           { href: "/account", label: "My account" },
         ]} />
         <FooterCol title="For businesses" links={[
-          { href: "/signup/vendor", label: "List your property" },
-          { href: "/signup/vendor", label: "Become a local partner" },
+          { href: "/signup/vendor", label: "List your hotel or business" },
           { href: "/login/vendor", label: "Vendor login" },
         ]} />
       </div>

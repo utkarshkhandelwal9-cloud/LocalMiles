@@ -7,6 +7,8 @@ import { updateStays, useStays } from "@/components/vendor/stays/useStays";
 import { PageHeader, Panel } from "@/components/vendor/VendorShell";
 import { Field, TextInput, emailOk, phoneOk } from "@/components/auth/Field";
 import { FormFooter } from "@/components/account/AccountSettings";
+import { isMapsUrl } from "@/lib/maps";
+import { MapsLinkField } from "@/components/vendor/MapsLinkField";
 
 export default function PropertyProfile() {
   const { account, data } = useStays();
@@ -18,8 +20,9 @@ export default function PropertyProfile() {
     e.preventDefault();
     if (p.name.trim().length < 2) return setMsg({ ok: false, text: "Property name is required." });
     if (!emailOk(p.contactEmail) || !phoneOk(p.contactPhone)) return setMsg({ ok: false, text: "Check the contact email and phone." });
+    if (p.mapsUrl && !isMapsUrl(p.mapsUrl)) return setMsg({ ok: false, text: "The Google Maps link doesn’t look right. Copy it from Share in Google Maps." });
     updateStays(account.id, (d) => {
-      d.property = { ...d.property, ...p, photos: d.property.photos, amenities: d.property.amenities };
+      d.property = { ...d.property, ...p, mapsUrl: p.mapsUrl?.trim() || undefined, photos: d.property.photos, amenities: d.property.amenities, verification: d.property.verification };
     });
     setMsg({ ok: true, text: "Property profile saved." });
   };
@@ -62,6 +65,7 @@ export default function PropertyProfile() {
               <Field label="Street address">
                 <TextInput value={p.address} onChange={(e) => set("address", e.target.value)} />
               </Field>
+              <MapsLinkField value={p.mapsUrl ?? ""} onChange={(v) => set("mapsUrl", v)} />
             </div>
           </Panel>
           <Panel title="Stay rules & contact">

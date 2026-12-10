@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { emailTaken, hashPassword } from "@/lib/auth";
 import { newId, update } from "@/lib/store";
+import { clearReferral, referrerFor } from "@/lib/referrals";
 import { Button } from "@/components/ui/Button";
 import { Field, TextInput, emailOk, passwordOk, phoneOk, safeNext, type Errors } from "./Field";
 import { SignedInNotice } from "./SignedInNotice";
+import { ReferralBanner } from "./ReferralBanner";
 
 type K = "name" | "email" | "phone" | "password";
 
@@ -35,15 +37,17 @@ export function CustomerSignupForm({ next }: { next?: string }) {
     const id = newId("cust");
     const passwordHash = await hashPassword(id, v.password);
     update((s) => {
-      s.accounts.push({ id, role: "customer", name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim(), passwordHash, createdAt: new Date().toISOString() });
+      s.accounts.push({ id, role: "customer", name: v.name.trim(), email: v.email.trim(), phone: v.phone.trim(), passwordHash, createdAt: new Date().toISOString(), referredBy: referrerFor(s, "customer") });
       s.sessionId = id;
     });
+    clearReferral();
     router.push(safeNext(next) ?? "/account");
   };
 
   return (
     <div>
       <SignedInNotice />
+      <ReferralBanner role="customer" />
       <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-clay">Customer signup</p>
       <h1 className="font-display text-4xl leading-tight">Create your traveller account</h1>
       <p className="mt-2 text-ink-muted">Keep every booking, Digital Passport and saved stay in one place.</p>

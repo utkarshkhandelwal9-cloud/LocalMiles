@@ -4,6 +4,7 @@ import { stayTypes, businessTypes } from "@/lib/types";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Photo } from "@/components/ui/Photo";
 import { photo } from "@/data/photos";
+import { ReferralBanner } from "@/components/auth/ReferralBanner";
 
 export const metadata: Metadata = { title: "Vendor signup" };
 
@@ -31,6 +32,7 @@ const tracks: { href: string; icon: IconName; title: string; body: string; image
 export default function VendorSignupPage() {
   return (
     <div className="container max-w-5xl py-12 md:py-16">
+      <ReferralBanner role="vendor" />
       <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-clay">Vendor signup</p>
       <h1 className="font-display text-4xl leading-tight md:text-5xl">What kind of business do you run?</h1>
       <p className="mt-3 max-w-2xl text-lg text-ink-muted">Pick your category. Each one gets its own setup and dashboard built for how you work.</p>

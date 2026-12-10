@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { stayTypes, type StayType } from "@/lib/types";
 import { hashPassword } from "@/lib/auth";
 import { newId, update } from "@/lib/store";
+import { clearReferral, referrerFor } from "@/lib/referrals";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Field, TextInput, type Errors } from "./Field";
@@ -45,7 +46,7 @@ export function StaysSignupForm() {
       return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
     };
     update((s) => {
-      s.accounts.push({ id, role: "vendor", track: "stays", name: base.ownerName.trim(), email: base.email.trim(), phone: base.phone.trim(), passwordHash, createdAt: new Date().toISOString() });
+      s.accounts.push({ id, role: "vendor", track: "stays", name: base.ownerName.trim(), email: base.email.trim(), phone: base.phone.trim(), passwordHash, createdAt: new Date().toISOString(), referredBy: referrerFor(s, "vendor") });
       s.stays[id] = {
         property: {
           name: base.businessName.trim(),
@@ -53,6 +54,7 @@ export function StaysSignupForm() {
           destinationSlug: base.destinationSlug,
           area: base.area.trim(),
           address: base.address.trim(),
+          mapsUrl: base.mapsUrl.trim() || undefined,
           description: extra.description.trim(),
           checkIn: fmt(extra.checkIn),
           checkOut: fmt(extra.checkOut),
@@ -79,6 +81,7 @@ export function StaysSignupForm() {
       };
       s.sessionId = id;
     });
+    clearReferral();
     router.push("/vendor/stays?welcome=1");
   };
 

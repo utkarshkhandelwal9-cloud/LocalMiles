@@ -3,6 +3,8 @@
 import { destinations } from "@/data/destinations";
 import { Field, TextInput, emailOk, passwordOk, phoneOk, type Errors } from "./Field";
 import { emailTaken } from "@/lib/auth";
+import { isMapsUrl } from "@/lib/maps";
+import { ReferralBanner } from "./ReferralBanner";
 
 export interface VendorBase {
   businessName: string;
@@ -13,10 +15,11 @@ export interface VendorBase {
   destinationSlug: string;
   area: string;
   address: string;
+  mapsUrl: string;
 }
 export type BaseKey = keyof VendorBase;
 
-export const emptyBase: VendorBase = { businessName: "", ownerName: "", email: "", phone: "", password: "", destinationSlug: "", area: "", address: "" };
+export const emptyBase: VendorBase = { businessName: "", ownerName: "", email: "", phone: "", password: "", destinationSlug: "", area: "", address: "", mapsUrl: "" };
 
 export function validateBase(v: VendorBase): Errors<BaseKey> {
   const e: Errors<BaseKey> = {};
@@ -28,6 +31,7 @@ export function validateBase(v: VendorBase): Errors<BaseKey> {
   if (!passwordOk(v.password)) e.password = "Use at least 8 characters.";
   if (!v.destinationSlug) e.destinationSlug = "Choose the town you operate in.";
   if (v.area.trim().length < 2) e.area = "Add your area or neighbourhood.";
+  if (v.mapsUrl.trim() && !isMapsUrl(v.mapsUrl)) e.mapsUrl = "Paste the link from Share in Google Maps, e.g. https://maps.app.goo.gl/…";
   return e;
 }
 
@@ -50,6 +54,7 @@ export function VendorBaseFields({
   });
   return (
     <>
+      <ReferralBanner role="vendor" />
       <fieldset className="space-y-4">
         <legend className="mb-1 font-display text-2xl">Business</legend>
         <Field label={nameLabel} error={errors.businessName}>
@@ -72,6 +77,9 @@ export function VendorBaseFields({
         </div>
         <Field label="Street address (optional)">
           <TextInput {...bind("address")} autoComplete="street-address" />
+        </Field>
+        <Field label="Google Maps link (optional)" error={errors.mapsUrl} hint="In Google Maps, open your place, tap Share and copy the link. Travellers use it for directions.">
+          <TextInput {...bind("mapsUrl")} type="url" inputMode="url" placeholder="https://maps.app.goo.gl/…" />
         </Field>
       </fieldset>
 

@@ -22,6 +22,19 @@ export function isValidCodeFormat(code: string) {
   return /^[A-Z0-9]{8}$/.test(code);
 }
 
+/** What a passport QR code contains: a link to the passport page, so a phone camera opens it too. */
+export function passportUrl(code: string, origin: string) {
+  return `${origin}/passport/${code}`;
+}
+
+/** Reads a passport code from a scanned QR (a passport link or a bare code). */
+export function codeFromScan(text: string): string | null {
+  const fromUrl = text.match(/\/passport\/([A-Za-z0-9]{8})(?:[/?#]|$)/);
+  if (fromUrl) return fromUrl[1].toUpperCase();
+  const bare = normaliseCode(text);
+  return text.replace(/[\s-]/g, "").length === 8 && isValidCodeFormat(bare) ? bare : null;
+}
+
 export function splitCode(code: string) {
   return [code.slice(0, 4), code.slice(4, 8)];
 }

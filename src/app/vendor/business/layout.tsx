@@ -10,10 +10,15 @@ const nav: VendorNavItem[] = [
   { href: "/vendor/business/verify", label: "Verify passport", icon: "scan" },
   { href: "/vendor/business/offers", label: "Offers", icon: "tag" },
   { href: "/vendor/business/limits", label: "Validity & limits", icon: "clock" },
-  { href: "/vendor/business/location", label: "Location & geofencing", icon: "pin" },
-  { href: "/vendor/business/analytics", label: "Location analytics", icon: "layers" },
-  { href: "/vendor/business/redemptions", label: "Redemption history", icon: "history" },
+  { href: "/vendor/business/insights", label: "Insights", icon: "layers" },
+  { href: "/vendor/business/reviews", label: "Reviews", icon: "star" },
+  { href: "/vendor/business/promotions", label: "Promotions", icon: "sparkle" },
+  { href: "/vendor/business/menu", label: "Menu & photos", icon: "utensils" },
   { href: "/vendor/business/profile", label: "Business profile", icon: "building" },
+  { href: "/vendor/business/location", label: "Location & geofencing", icon: "pin" },
+  { href: "/vendor/business/analytics", label: "Location analytics", icon: "compass" },
+  { href: "/vendor/business/redemptions", label: "Redemption history", icon: "history" },
+  { href: "/vendor/business/refer", label: "Refer a business", icon: "gift" },
   { href: "/vendor/business/settings", label: "Account settings", icon: "settings" },
 ];
 

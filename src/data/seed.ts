@@ -1,9 +1,10 @@
-import type { Account, BusinessVendorData, NearbyAlert, PlatformGeo, StayVendorData, StoredBooking } from "@/lib/types";
+import type { Account, BusinessVendorData, NearbyAlert, PartnerReview, PlatformGeo, Redemption, StayVendorData, StoredBooking } from "@/lib/types";
 import { placeCoords, seedPlatformGeo } from "./geo";
 import { addDays, toISODate } from "@/lib/format";
 import { quote } from "@/lib/pricing";
 import { getHotel } from "@/lib/queries";
 import { photo } from "./photos";
+import { mapsSearchUrl } from "@/lib/maps";
 
 /**
  * Demo accounts for exploring the prototype. Password for all three is "demo1234"
@@ -20,7 +21,7 @@ export const demoAccounts = {
 export const DEMO_PASSWORD = "demo1234";
 
 export interface AppState {
-  version: 4;
+  version: 5;
   accounts: Account[];
   sessionId: string | null;
   bookings: StoredBooking[];
@@ -112,6 +113,20 @@ export function seedState(today = new Date()): AppState {
       photos: ganga.images,
       hotelSlug: ganga.slug,
       status: "live",
+      mapsUrl: mapsSearchUrl(ganga.name, "Tapovan", "Rishikesh"),
+      verification: {
+        status: "verified",
+        documents: {
+          tourism: { number: "UTDB/RSK/2021/0457", fileName: "utdb-registration.pdf" },
+          trade: { number: "NNR/TL/2023/1189", fileName: "trade-licence.pdf" },
+          fire: { number: "UKFS/NOC/2024/0332", fileName: "fire-noc.pdf" },
+          gst: { number: "05AAKFG1234M1Z8", fileName: "gst-certificate.pdf" },
+          pan: { number: "AAKFG1234M", fileName: "pan.pdf" },
+          police: { number: "FRRO-C/RSK/0921", fileName: "form-c-registration.pdf" },
+        },
+        submittedAt: addDays(today, -60).toISOString(),
+        reviewedAt: addDays(today, -57).toISOString(),
+      },
     },
     rooms: ganga.rooms.map((r) => ({
       id: r.id,
@@ -144,6 +159,7 @@ export function seedState(today = new Date()): AppState {
       contactPhone: "9412012345",
       partnerSlug: "ganga-rapids-adventures",
       status: "live",
+      mapsUrl: mapsSearchUrl("Ganga Rapids Adventures", "Shivpuri", "Rishikesh"),
     },
     offers: [
       {
@@ -159,6 +175,7 @@ export function seedState(today = new Date()): AppState {
         totalLimit: null,
         createdAt,
         zoneIds: ["z_shivpuri"],
+        combinable: true,
       },
       {
         id: "off_gopro",
@@ -172,6 +189,7 @@ export function seedState(today = new Date()): AppState {
         perPassportLimit: 1,
         totalLimit: 40,
         createdAt,
+        combinable: true,
       },
       {
         id: "off_cliff",
@@ -210,7 +228,7 @@ export function seedState(today = new Date()): AppState {
   };
 
   return {
-    version: 4,
+    version: 5,
     accounts: [
       {
         id: demoAccounts.customer.id,
@@ -270,10 +288,11 @@ function cafeBusiness(today: Date): BusinessVendorData {
       contactPhone: "9412098765",
       partnerSlug: "tapovan-bean-house",
       status: "live",
+      mapsUrl: mapsSearchUrl("Tapovan Bean House", "Tapovan", "Rishikesh"),
     },
     offers: [
-      { id: "off_cafe10", kind: "percent", title: "10% off your bill", description: "Ten percent off everything on the menu, including coffee beans to take home.", terms: "Dine-in and takeaway.", validFrom: rel(-30), validUntil: rel(120), active: true, perPassportLimit: null, totalLimit: null, createdAt: addDays(today, -30).toISOString(), zoneIds: ["z_tapovan"] },
-      { id: "off_cookie", kind: "complimentary", title: "Free cookie with any coffee", description: "A freshly baked cookie with any hot or cold coffee.", terms: "One per passport per day.", validFrom: rel(-30), validUntil: rel(120), active: true, perPassportLimit: 3, totalLimit: 200, createdAt: addDays(today, -30).toISOString(), zoneIds: ["z_tapovan"] },
+      { id: "off_cafe10", kind: "percent", title: "10% off your bill", description: "Ten percent off everything on the menu, including coffee beans to take home.", terms: "Dine-in and takeaway.", validFrom: rel(-30), validUntil: rel(120), active: true, perPassportLimit: null, totalLimit: null, createdAt: addDays(today, -30).toISOString(), zoneIds: ["z_tapovan"], combinable: false },
+      { id: "off_cookie", kind: "complimentary", title: "Free cookie with any coffee", description: "A freshly baked cookie with any hot or cold coffee.", terms: "One per passport per day.", validFrom: rel(-30), validUntil: rel(120), active: true, perPassportLimit: 3, totalLimit: 200, createdAt: addDays(today, -30).toISOString(), zoneIds: ["z_tapovan"], combinable: false },
     ],
     redemptions: [],
     geo: {
@@ -289,10 +308,11 @@ function cafeBusiness(today: Date): BusinessVendorData {
   };
 }
 
-/** Sample partner: VJs Cafe in Tapovan, Rishikesh. */
+/** Sample partner: VJs Cafe in Tapovan, Rishikesh, with a month of activity so its dashboard has something to show. */
 function vjsBusiness(today: Date): BusinessVendorData {
   const rel = (n: number) => toISODate(addDays(today, n));
-  const createdAt = addDays(today, -7).toISOString();
+  const createdAt = addDays(today, -45).toISOString();
+  const activity = vjsActivity(today);
   return {
     profile: {
       name: "VJs Cafe",
@@ -306,6 +326,49 @@ function vjsBusiness(today: Date): BusinessVendorData {
       contactPhone: "9412055501",
       partnerSlug: "vjs-cafe",
       status: "live",
+      mapsUrl: mapsSearchUrl("VJs Cafe", "Tapovan", "Rishikesh"),
+      costForTwo: 700,
+      ambience:
+        "Floor cushions and low wooden tables on a terrace that looks down to the Ganga, fairy lights after sunset and a shelf of books to borrow. Quiet in the mornings for working, lively with acoustic music on weekend evenings.",
+      gallery: [photo("cafeInterior"), photo("terraceRestaurant"), photo("coffeeCups"), photo("restaurantInterior"), photo("strawberryDessert"), photo("pizza")],
+      menu: [
+        {
+          id: "m_bev",
+          name: "Coffee & tea",
+          items: [
+            { id: "i1", name: "Lemon ginger honey tea", price: 120, veg: true, popular: true },
+            { id: "i2", name: "Masala chai", price: 80, veg: true },
+            { id: "i3", name: "Cappuccino", price: 180, veg: true },
+            { id: "i4", name: "Cold brew with jaggery", price: 220, veg: true, description: "Brewed overnight, sweetened with local jaggery." },
+          ],
+        },
+        {
+          id: "m_bfast",
+          name: "All-day breakfast",
+          items: [
+            { id: "i5", name: "Himalayan breakfast plate", price: 380, veg: true, popular: true, description: "Aloo paratha, curd, pickle, fruit and chai." },
+            { id: "i6", name: "Banana pancakes", price: 290, veg: true, description: "With honey and roasted nuts." },
+            { id: "i7", name: "Shakshuka with sourdough", price: 340, veg: false },
+          ],
+        },
+        {
+          id: "m_mains",
+          name: "Bowls & mains",
+          items: [
+            { id: "i8", name: "Buddha bowl", price: 420, veg: true, description: "Quinoa, roasted vegetables, hummus and tahini." },
+            { id: "i9", name: "Wood-fired margherita", price: 450, veg: true, popular: true },
+            { id: "i10", name: "Pahadi rajma chawal", price: 320, veg: true },
+          ],
+        },
+        {
+          id: "m_bakes",
+          name: "From the oven",
+          items: [
+            { id: "i11", name: "Banana walnut bread", price: 160, veg: true },
+            { id: "i12", name: "Apple crumble with ice cream", price: 260, veg: true },
+          ],
+        },
+      ],
     },
     offers: [
       {
@@ -314,13 +377,14 @@ function vjsBusiness(today: Date): BusinessVendorData {
         title: "10% off bills above ₹1,500",
         description: "Ten percent off your total bill when it comes to more than ₹1,500.",
         terms: "Bill must be above ₹1,500 before taxes. Show your Digital Passport before you pay.",
-        validFrom: rel(0),
+        validFrom: rel(-40),
         validUntil: rel(180),
         active: true,
         perPassportLimit: null,
         totalLimit: null,
         createdAt,
         zoneIds: ["z_tapovan"],
+        combinable: true,
       },
       {
         id: "off_vjs_tea",
@@ -328,16 +392,23 @@ function vjsBusiness(today: Date): BusinessVendorData {
         title: "1 free lemon tea",
         description: "One complimentary lemon tea for passport holders.",
         terms: "One per passport. Show your Digital Passport when you order.",
-        validFrom: rel(0),
+        validFrom: rel(-40),
         validUntil: rel(180),
         active: true,
         perPassportLimit: 1,
         totalLimit: null,
         createdAt,
         zoneIds: ["z_tapovan"],
+        combinable: true,
       },
     ],
-    redemptions: [],
+    redemptions: activity.redemptions,
+    reviews: activity.reviews,
+    pageViews: activity.pageViews,
+    promos: [
+      { id: "promo_1", title: "Live acoustic night this Saturday", message: "Acoustic set on the terrace from 7 PM. Passport holders get the free lemon tea all evening.", offerId: "off_vjs_tea", sentAt: addDays(today, -9).toISOString(), reach: 38, opens: 21 },
+      { id: "promo_2", title: "New: wood-fired pizzas", message: "Our new oven is here. Show your passport for 10% off bills above ₹1,500.", offerId: "off_vjs_10", sentAt: addDays(today, -3).toISOString(), reach: 44, opens: 29 },
+    ],
     geo: {
       location: { lat: 30.1276, lng: 78.3238 },
       approved: { lat: 30.1276, lng: 78.3238 },
@@ -347,8 +418,59 @@ function vjsBusiness(today: Date): BusinessVendorData {
       radiusM: 300,
       notifyNearby: true,
     },
-    geoStats: {},
+    geoStats: { off_vjs_10: { z_tapovan: { views: 412, notifications: 96 } }, off_vjs_tea: { z_tapovan: { views: 388, notifications: 0 } } },
   };
+}
+
+/** A month of believable sample activity for VJs Cafe (deterministic, relative to today). */
+function vjsActivity(today: Date) {
+  let seed = 20261208;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const pick = <T,>(xs: T[]) => xs[Math.floor(rand() * xs.length)];
+  const first = ["Aarav", "Ishita", "Kabir", "Meera", "Rahul", "Sneha", "Tom", "Ananya", "Vikram", "Lena", "Arjun", "Priya", "Noah", "Zoya", "Dev", "Sara", "Karan", "Emma", "Nikhil", "Tara"];
+  const last = ["Sharma", "Verma", "Kapoor", "Iyer", "Singh", "Nair", "Becker", "Rao", "Mehta", "Khan", "Gupta", "Fischer", "Das", "Joshi"];
+  const hotels = ["Ganga Terrace Retreat", "Ganga Terrace Retreat", "Ganga Terrace Retreat", "Shivpuri Riverside Camp", "Shivpuri Riverside Camp"];
+  const codeChars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  const code = () => Array.from({ length: 8 }, (_, i) => (i === 3 ? pick([..."23456789"]) : pick([...codeChars]))).join("");
+
+  const guests = Array.from({ length: 34 }, () => ({ name: `${pick(first)} ${pick(last)}`, code: code(), hotel: pick(hotels) }));
+  const redemptions: Redemption[] = [];
+  const pageViews: Record<string, number> = {};
+  for (let d = 29; d >= 0; d--) {
+    const day = addDays(today, -d);
+    const weekend = [0, 6].includes(day.getDay());
+    pageViews[toISODate(day)] = Math.round(5 + rand() * 6 + (weekend ? 6 : 0));
+    const visitsToday = Math.round(rand() * 2 + (weekend ? 2 : 0.6));
+    for (let v = 0; v < visitsToday; v++) {
+      const g = guests[Math.floor(rand() * guests.length)];
+      const hour = pick([9, 10, 11, 13, 14, 16, 17, 18, 19, 19, 20, 20, 21]);
+      const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, Math.floor(rand() * 60)).toISOString();
+      const bill = Math.round((600 + rand() * 1900) / 10) * 10;
+      const party = pick([1, 2, 2, 2, 3, 4]);
+      const usedTea = redemptions.some((r) => r.code === g.code && r.offerId === "off_vjs_tea");
+      const base = { code: g.code, guestName: g.name, hotelName: g.hotel, redeemedAt: at, zoneId: "z_tapovan", billAmount: bill, partySize: party };
+      if (!usedTea) redemptions.push({ id: `red_vjs_${redemptions.length}`, offerId: "off_vjs_tea", offerTitle: "1 free lemon tea", ...base });
+      if (bill > 1500) redemptions.push({ id: `red_vjs_${redemptions.length}`, offerId: "off_vjs_10", offerTitle: "10% off bills above ₹1,500", ...base });
+    }
+  }
+  const reviewTexts: [number, string][] = [
+    [5, "Best view of the Ganga in Tapovan. The free lemon tea with the passport was a sweet welcome."],
+    [5, "Came three times during our stay. The Himalayan breakfast plate is excellent and the staff are lovely."],
+    [4, "Great pizza and a calm terrace to work from in the morning. Gets busy on weekend evenings."],
+    [5, "Showed the QR on my phone and the discount was applied in seconds. Lovely acoustic night on Saturday."],
+    [4, "Cosy place, good coffee. Wish they had a few more vegan options."],
+    [5, "Our favourite spot in Rishikesh. Banana bread is a must."],
+  ];
+  const reviews: PartnerReview[] = reviewTexts.map(([rating, text], i) => ({
+    id: `rev_vjs_${i}`,
+    name: guests[i * 3].name.split(" ")[0] + " " + guests[i * 3].name.split(" ")[1][0] + ".",
+    code: guests[i * 3].code,
+    rating,
+    text,
+    createdAt: addDays(today, -(2 + i * 4)).toISOString(),
+    reply: i === 2 ? { text: "Thank you! We’re adding more seating on the upper terrace for weekends.", at: addDays(today, -9).toISOString() } : undefined,
+  }));
+  return { redemptions, reviews, pageViews };
 }
 
 const vjsAccount = (createdAt: string): Account => ({
@@ -391,11 +513,11 @@ function geoSeed(today: Date) {
   };
 }
 
-/** Upgrade older saved data (V1 = version 2, V2 = version 3) without losing anything the user created. */
+/** Upgrade older saved data (V1 = version 2, V2 = version 3, version 4) without losing anything the user created. */
 export function upgradeState(old: Omit<AppState, "version" | "platform" | "prefs" | "alerts"> & { version: number } & Partial<AppState>, today = new Date()): AppState {
   const fresh = seedState(today);
   const createdAt = addDays(today, -120).toISOString();
-  const s = (old.platform ? { ...old, version: 4 } : { ...old, version: 4, ...geoSeed(today) }) as AppState;
+  const s = (old.platform ? { ...old, version: 5 } : { ...old, version: 5, ...geoSeed(today) }) as AppState;
   if (!s.accounts.some((a) => a.id === demoAccounts.vjs.id) && !s.accounts.some((a) => a.email === demoAccounts.vjs.email)) {
     s.accounts.push(vjsAccount(addDays(today, -7).toISOString()));
     s.businesses[demoAccounts.vjs.id] = fresh.businesses[demoAccounts.vjs.id];
@@ -411,6 +533,31 @@ export function upgradeState(old: Omit<AppState, "version" | "platform" | "prefs
     b.geo = seeded?.geo ?? { location: null, approved: null, status: "unset", zoneIds: [], radiusM: s.platform.settings.defaultRadiusM, notifyNearby: true };
     b.geoStats = seeded?.geoStats ?? {};
     if (seeded) b.offers.forEach((o) => (o.zoneIds ??= seeded.offers.find((x) => x.id === o.id)?.zoneIds));
+  }
+  // Version 5: menus, photos, maps links, clubbing rules, reviews, promos and hotel verification for the sample vendors.
+  for (const [id, b] of Object.entries(s.businesses)) {
+    const seeded = fresh.businesses[id];
+    if (!seeded) continue;
+    const p = seeded.profile;
+    b.profile.mapsUrl ??= p.mapsUrl;
+    b.profile.menu ??= p.menu;
+    b.profile.ambience ??= p.ambience;
+    b.profile.gallery ??= p.gallery;
+    b.profile.costForTwo ??= p.costForTwo;
+    b.offers.forEach((o) => (o.combinable ??= seeded.offers.find((x) => x.id === o.id)?.combinable));
+    b.reviews ??= seeded.reviews;
+    b.promos ??= seeded.promos;
+    b.pageViews ??= seeded.pageViews;
+    if (id === demoAccounts.vjs.id && b.redemptions.length === 0) {
+      b.redemptions = seeded.redemptions;
+      b.geoStats = seeded.geoStats;
+    }
+  }
+  for (const [id, st] of Object.entries(s.stays)) {
+    const seeded = fresh.stays[id];
+    if (!seeded) continue;
+    st.property.mapsUrl ??= seeded.property.mapsUrl;
+    st.property.verification ??= seeded.property.verification;
   }
   return s;
 }

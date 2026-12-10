@@ -41,7 +41,13 @@ function StaysOverview() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={welcome ? `Welcome, ${data.property.name}` : "Overview"} description={formatDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} />
+      <PageHeader title={welcome ? `Welcome, ${data.property.name}` : "Overview"} description={formatDate(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} actions={<Link href="/vendor/stays/checkin" className="rounded-full bg-forest px-5 py-2.5 font-semibold text-paper">Scan guest passport</Link>} />
+      {data.property.verification?.status !== "verified" && (
+        <Link href="/vendor/stays/verification" className="mb-6 block rounded-2xl border border-clay/40 bg-clay-soft px-5 py-4 text-sm">
+          <span className="font-semibold">{data.property.verification?.status === "pending" ? "Your documents are under review." : "Get the Verified badge."}</span>{" "}
+          {data.property.verification?.status === "pending" ? "We’ll let you know once they’re checked." : "Add your tourism registration and licences so travellers can book with confidence."}
+        </Link>
+      )}
 
       {showSetup && (
         <Onboarding

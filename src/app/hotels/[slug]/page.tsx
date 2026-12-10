@@ -14,6 +14,7 @@ import { HotelBookingProvider } from "@/components/hotels/BookingContext";
 import { RoomList } from "@/components/hotels/RoomList";
 import { BookingPanel, MobileBookingBar } from "@/components/hotels/BookingPanel";
 import { SaveButton } from "@/components/account/SaveButton";
+import { HotelBadges, HotelVerificationDetails } from "@/components/hotels/HotelTrust";
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -66,6 +67,7 @@ export default async function HotelPage({ params, searchParams }: Props) {
                 {destination.region !== destination.name && `, ${destination.region}`}
               </span>
               <Rating value={hotel.rating} count={hotel.reviewCount} />
+              <HotelBadges hotelSlug={hotel.slug} name={hotel.name} area={hotel.area} town={destination.name} />
             </p>
           </div>
           <SaveButton hotelSlug={hotel.slug} />
@@ -183,6 +185,7 @@ export default async function HotelPage({ params, searchParams }: Props) {
                   </li>
                 ))}
               </ul>
+              <HotelVerificationDetails hotelSlug={hotel.slug} />
             </section>
           </div>
 

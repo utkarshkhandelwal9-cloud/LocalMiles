@@ -111,6 +111,8 @@ interface AccountBase {
   name: string;
   phone: string;
   createdAt: string;
+  /** Account whose referral link this account signed up with. */
+  referredBy?: string;
 }
 
 export interface CustomerAccount extends AccountBase {
@@ -144,9 +146,32 @@ export interface StayProperty {
   contactPhone: string;
   amenities: string[];
   photos: string[];
+  /** Google Maps link to the property, shown to travellers. */
+  mapsUrl?: string;
+  /** Legal documents checked by the platform before the property is marked verified. */
+  verification?: StayVerification;
   /** Linked public listing, when the property is live on the customer site. */
   hotelSlug?: string;
   status: "live" | "in-review";
+}
+
+export const stayDocs = [
+  { key: "tourism", label: "Tourism department registration", hint: "Uttarakhand Tourism (UTDB) hotel or homestay registration number", required: true },
+  { key: "trade", label: "Trade licence", hint: "Issued by the municipal body", required: true },
+  { key: "fire", label: "Fire safety NOC", hint: "Required for most hotels; homestays may be exempt", required: false },
+  { key: "gst", label: "GSTIN", hint: "If your turnover requires GST registration", required: false },
+  { key: "pan", label: "Business PAN", hint: "PAN of the business or owner", required: true },
+  { key: "police", label: "Police verification / Form C registration", hint: "Needed to host foreign guests", required: false },
+] as const;
+export type StayDocKey = (typeof stayDocs)[number]["key"];
+
+export interface StayVerification {
+  status: "not-submitted" | "pending" | "verified" | "rejected";
+  /** Document number and the uploaded file's name (files stay in the browser in this prototype). */
+  documents: Partial<Record<StayDocKey, { number: string; fileName?: string }>>;
+  submittedAt?: string;
+  reviewedAt?: string;
+  note?: string;
 }
 
 export interface RoomCategory {
@@ -182,9 +207,34 @@ export interface BusinessProfile {
   hours: string;
   contactEmail: string;
   contactPhone: string;
+  /** Google Maps link to the business, shown to travellers. */
+  mapsUrl?: string;
+  /** Menu shown on the partner page (cafés and restaurants). */
+  menu?: MenuSection[];
+  /** A few lines on the look and feel of the place. */
+  ambience?: string;
+  /** Photos of the space, shown as a gallery on the partner page. */
+  gallery?: string[];
+  /** Approximate cost for two, in rupees (food places). */
+  costForTwo?: number;
   /** Linked public partner page, when live. */
   partnerSlug?: string;
   status: "live" | "in-review";
+}
+
+export interface MenuItem {
+  id: string;
+  name: string;
+  price: number;
+  description?: string;
+  veg?: boolean;
+  popular?: boolean;
+}
+
+export interface MenuSection {
+  id: string;
+  name: string;
+  items: MenuItem[];
 }
 
 export type OfferKind = "percent" | "complimentary" | "special-price" | "custom";
@@ -205,6 +255,8 @@ export interface Offer {
   createdAt: string;
   /** V2: geofence zones this offer is shown in. Empty or missing = all of the business's zones. */
   zoneIds?: string[];
+  /** Whether a guest may club this offer with the business's other offers in the same visit. Missing = no. */
+  combinable?: boolean;
 }
 
 export interface Redemption {
@@ -217,6 +269,33 @@ export interface Redemption {
   redeemedAt: string; // ISO
   /** V2: zone the guest's stay is in, for location analytics. */
   zoneId?: string;
+  /** Bill amount the vendor entered at redemption (optional), for revenue insights. */
+  billAmount?: number;
+  /** Number of people in the group (optional). */
+  partySize?: number;
+}
+
+export interface PartnerReview {
+  id: string;
+  name: string;
+  customerId?: string;
+  /** Passport code used at the visit, which makes this a verified review. */
+  code?: string;
+  rating: number;
+  text: string;
+  createdAt: string;
+  reply?: { text: string; at: string };
+}
+
+/** A promotional message a partner sends to opted-in passport holders in town. */
+export interface Promo {
+  id: string;
+  title: string;
+  message: string;
+  offerId?: string;
+  sentAt: string;
+  reach: number;
+  opens: number;
 }
 
 export interface BusinessVendorData {
@@ -227,6 +306,10 @@ export interface BusinessVendorData {
   geo?: BusinessGeo;
   /** V2: offerId → zoneId → nearby impressions and notifications. */
   geoStats?: Record<string, Record<string, GeoStat>>;
+  reviews?: PartnerReview[];
+  promos?: Promo[];
+  /** yyyy-mm-dd → partner page views. */
+  pageViews?: Record<string, number>;
 }
 
 // V2 Location & geofencing ──────────────────────────────────────

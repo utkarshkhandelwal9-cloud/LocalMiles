@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ButtonLink } from "@/components/ui/Button";
 import { OfferCard, categoryIcon } from "@/components/offers/OfferCard";
 import { HotelCard } from "@/components/hotels/HotelCard";
+import { ClubbingNote, PartnerExtras, PartnerQuickInfo } from "@/components/offers/PartnerLive";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -45,6 +46,7 @@ export default async function OfferPage({ params }: Props) {
           <p className="mt-3 inline-flex items-center gap-2 text-sm text-ink-muted">
             <Icon name="clock" className="h-4 w-4" /> {partner.hours}
           </p>
+          <PartnerQuickInfo partner={partner} town={destination.name} />
 
           <section className="mt-8 overflow-hidden rounded-2xl border-2 border-dashed border-clay/40 bg-clay-soft/50" aria-labelledby="perk">
             <div className="p-6">
@@ -66,6 +68,7 @@ export default async function OfferPage({ params }: Props) {
                   </li>
                 ))}
               </ul>
+              <ClubbingNote partner={partner} />
             </div>
           </section>
 
@@ -79,6 +82,8 @@ export default async function OfferPage({ params }: Props) {
           </div>
         </div>
       </div>
+
+      <PartnerExtras partner={partner} />
 
       <section className="mt-20">
         <h2 className="font-display text-3xl">Stays that unlock this perk</h2>

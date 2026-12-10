@@ -13,6 +13,7 @@ const tabs: { href: string; label: string; icon: IconName }[] = [
   { href: "/account/offers", label: "Partner offers", icon: "gift" },
   { href: "/nearby", label: "Nearby", icon: "pin" },
   { href: "/account/saved", label: "Saved", icon: "heart" },
+  { href: "/account/refer", label: "Refer & earn", icon: "gift" },
   { href: "/account/settings", label: "Profile & settings", icon: "settings" },
 ];
 

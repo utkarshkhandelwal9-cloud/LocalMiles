@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { businessTypes, type BusinessType } from "@/lib/types";
 import { hashPassword } from "@/lib/auth";
 import { newId, update } from "@/lib/store";
+import { clearReferral, referrerFor } from "@/lib/referrals";
 import { Field, TextInput, type Errors } from "./Field";
 import { VendorBaseFields, emptyBase, validateBase, type BaseKey, type VendorBase } from "./VendorBaseFields";
 import { SubmitRow, TrackHeader } from "./StaysSignupForm";
@@ -38,7 +39,7 @@ export function BusinessSignupForm() {
     const id = newId("vend");
     const passwordHash = await hashPassword(id, base.password);
     update((s) => {
-      s.accounts.push({ id, role: "vendor", track: "business", name: base.ownerName.trim(), email: base.email.trim(), phone: base.phone.trim(), passwordHash, createdAt: new Date().toISOString() });
+      s.accounts.push({ id, role: "vendor", track: "business", name: base.ownerName.trim(), email: base.email.trim(), phone: base.phone.trim(), passwordHash, createdAt: new Date().toISOString(), referredBy: referrerFor(s, "vendor") });
       s.businesses[id] = {
         profile: {
           name: base.businessName.trim(),
@@ -46,6 +47,7 @@ export function BusinessSignupForm() {
           destinationSlug: base.destinationSlug,
           area: base.area.trim(),
           address: base.address.trim(),
+          mapsUrl: base.mapsUrl.trim() || undefined,
           description: extra.description.trim(),
           hours: extra.hours.trim(),
           contactEmail: base.email.trim(),
@@ -59,6 +61,7 @@ export function BusinessSignupForm() {
       };
       s.sessionId = id;
     });
+    clearReferral();
     router.push("/vendor/business?welcome=1");
   };
 

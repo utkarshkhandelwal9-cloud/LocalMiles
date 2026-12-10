@@ -44,7 +44,7 @@ export function PassportDetails({ booking }: { booking: Booking & { status?: str
             {[
               "Visit any partner listed on your passport during your stay.",
               "Before you order or pay, tell them you’re a passport holder.",
-              `Show or read out your code: ${booking.code}.`,
+              `Show your QR code, or read out your code: ${booking.code}.`,
               "The partner applies your perk. That’s it.",
             ].map((t, i) => (
               <li key={t} className="flex gap-3">

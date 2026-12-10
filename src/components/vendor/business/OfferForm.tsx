@@ -29,6 +29,7 @@ export function emptyDraft(): OfferDraft {
     perPassportLimit: 1,
     totalLimit: null,
     zoneIds: [],
+    combinable: false,
   };
 }
 
@@ -101,6 +102,21 @@ export function OfferForm({ initial, submitLabel, onSubmit, showTemplates, zoneO
           <LimitField label="Uses per passport" value={d.perPassportLimit} onChange={(v) => set("perPassportLimit", v)} />
           <LimitField label="Total uses" value={d.totalLimit} onChange={(v) => set("totalLimit", v)} />
           {errors.limits && <p className="text-sm text-clay sm:col-span-2 lg:col-span-4">{errors.limits}</p>}
+          <fieldset className="sm:col-span-2 lg:col-span-4">
+            <legend className="field-label">Clubbing with other offers</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {[
+                { v: true, title: "Can be clubbed", body: "Guests can use this together with your other clubbable offers in one visit." },
+                { v: false, title: "Can’t be clubbed", body: "One offer per bill. It can’t be used with any other offer or discount." },
+              ].map((o) => (
+                <button key={o.title} type="button" aria-pressed={!!d.combinable === o.v} onClick={() => set("combinable", o.v)} className={`rounded-xl border p-3 text-left ${!!d.combinable === o.v ? "border-forest bg-forest/5" : "border-ink/15 hover:border-ink/40"}`}>
+                  <span className="block font-semibold">{o.title}</span>
+                  <span className="block text-sm text-ink-muted">{o.body}</span>
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-xs text-ink-muted">Shown to travellers on your page, and enforced when you redeem at the counter.</p>
+          </fieldset>
           <fieldset className="sm:col-span-2 lg:col-span-4">
             <legend className="field-label">Show to travellers nearby in</legend>
             {zoneOptions.length === 0 ? (
