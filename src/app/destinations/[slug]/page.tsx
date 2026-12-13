@@ -1,5 +1,7 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { attractionsFor } from "@/data/attractions";
 import { destinations } from "@/data/destinations";
 import { getDestination, getHotelsByDestination, getPartners } from "@/lib/queries";
 import { HotelCard } from "@/components/hotels/HotelCard";
@@ -84,7 +86,33 @@ export default async function DestinationPage({ params }: Props) {
               </p>
               <p className="mt-1 text-ink-soft">Book any stay in {destination.name} to unlock them all.</p>
             </div>
+            <Link href={`/plan?d=${destination.slug}`} className="mt-4 flex items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 font-semibold text-paper hover:bg-forest-light">
+              <Icon name="sparkle" className="h-4 w-4" /> Plan a trip to {destination.name}
+            </Link>
           </aside>
+        </section>
+
+        <section className="mt-20" aria-labelledby="things-to-do">
+          <SectionHeading
+            eyebrow="Things to do"
+            title={<span id="things-to-do">Explore {destination.name}</span>}
+            link={{ href: `/plan?d=${destination.slug}`, label: "Build a day-by-day plan" }}
+          />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {attractionsFor(destination.slug).map((a) => (
+              <li key={a.id} className="card p-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">{a.area}</p>
+                <h3 className="mt-1 font-semibold">{a.name}</h3>
+                <p className="mt-1.5 text-sm text-ink-soft">{a.about}</p>
+                <p className="mt-3 text-xs text-ink-muted">
+                  {a.duration}
+                  {a.free && " · free"}
+                  {a.coveredBy && " · passport perk available"}
+                </p>
+                {a.tip && <p className="mt-1.5 text-xs text-clay">{a.tip}</p>}
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section className="mt-20" aria-labelledby="stays">

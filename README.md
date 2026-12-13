@@ -1,4 +1,4 @@
-# BeyondTravel — travel platform prototype
+# LocalMiles — travel platform prototype
 
 *Travel is just the beginning*
 
@@ -124,7 +124,7 @@ src/
 
 ## Swapping things later
 
-- **Brand:** the name “BeyondTravel” and tagline “Travel is just the beginning” live in `src/lib/site.ts`; the text wordmark is `src/components/layout/BrandMark.tsx` (add a logo there when one exists).
+- **Brand:** the name “LocalMiles” and tagline “Travel is just the beginning” live in `src/lib/site.ts`; the text wordmark is `src/components/layout/BrandMark.tsx` (add a logo there when one exists).
 - **Data:** replace the functions in `src/lib/queries.ts` with API calls; pages only use those.
 - **Persistence:** everything goes through `src/lib/store.ts`; swap it (and `src/lib/auth.ts`) for a real API.
 - **Passport codes** come from `generatePassportCode()` in `src/lib/passport.ts` (8 characters,

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import type { Booking } from "@/lib/types";
 import { getDestination, getHotel, getPartners } from "@/lib/queries";
-import { formatDate, formatPrice, plural } from "@/lib/format";
+import { formatDate, formatPrice, nightsBetween, plural } from "@/lib/format";
+import { planToQuery } from "@/lib/tripPlanner";
 import { PassportCard } from "./PassportCard";
 import { PassportPerks } from "./PassportPerks";
 import { Icon } from "@/components/ui/Icon";
@@ -53,6 +54,14 @@ export function PassportDetails({ booking }: { booking: Booking & { status?: str
               </li>
             ))}
           </ol>
+          {!cancelled && (
+            <Link
+              href={`/plan?${planToQuery({ destination: destination.slug, start: booking.checkIn, nights: Math.max(1, nightsBetween(booking.checkIn, booking.checkOut)), guests: booking.guests, budget: 0, interests: ["food", "culture"], hotel: hotel.slug })}`}
+              className="mt-5 flex items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 font-semibold text-paper hover:bg-forest-light"
+            >
+              <Icon name="sparkle" className="h-4 w-4" /> Plan my days with these perks
+            </Link>
+          )}
         </section>
 
         <section className="card p-6">

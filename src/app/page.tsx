@@ -137,6 +137,15 @@ export default function HomePage() {
             <OfferCard key={p.slug} partner={p} />
           ))}
         </div>
+        <Link href="/plan" className="mt-8 flex flex-col gap-4 rounded-3xl bg-clay-soft p-6 sm:flex-row sm:items-center sm:justify-between md:p-8">
+          <span>
+            <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-clay">
+              <Icon name="sparkle" className="h-4 w-4" /> Trip builder
+            </span>
+            <span className="mt-2 block font-display text-2xl md:text-3xl">Not sure where to start? Get a day-by-day plan built around the perks.</span>
+          </span>
+          <span className="inline-flex h-12 shrink-0 items-center justify-center rounded-full bg-forest px-7 font-medium text-paper">Plan my trip</span>
+        </Link>
       </section>
 
       {/* ── Hotels ───────────────────────────────────────── */}
