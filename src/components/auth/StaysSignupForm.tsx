@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { stayTypes, type StayType } from "@/lib/types";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, realAuth, signUpReal } from "@/lib/auth";
+import { newStaysData, starterRoom } from "@/lib/vendorData";
+import { CheckEmail } from "./CheckEmail";
+import { FormError } from "./CustomerSignupForm";
 import { newId, update } from "@/lib/store";
 import { clearReferral, referrerFor } from "@/lib/referrals";
 import { Button } from "@/components/ui/Button";
@@ -21,6 +24,8 @@ export function StaysSignupForm() {
   const [extra, setExtra] = useState<Extra>({ propertyType: "", totalRooms: "", startingPrice: "", checkIn: "13:00", checkOut: "11:00", description: "" });
   const [errors, setErrors] = useState<Errors<BaseKey | ExtraKey>>({});
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+  const [formError, setFormError] = useState("");
 
   const setX = (k: ExtraKey, v: string) => {
     setExtra((x) => ({ ...x, [k]: v }));
@@ -39,51 +44,41 @@ export function StaysSignupForm() {
       return;
     }
     setBusy(true);
-    const id = newId("vend");
-    const passwordHash = await hashPassword(id, base.password);
     const fmt = (t: string) => {
       const [h, m] = t.split(":").map(Number);
       return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
     };
+    if (realAuth) {
+      const res = await signUpReal({
+        email: base.email, password: base.password, name: base.ownerName, phone: base.phone, role: "vendor", track: "stays", redirectPath: "/vendor/stays?welcome=1",
+        listing: {
+          name: base.businessName.trim(), type: extra.propertyType, destination: base.destinationSlug, area: base.area.trim(), address: base.address.trim(),
+          maps_url: base.mapsUrl.trim(), description: extra.description.trim(), check_in: fmt(extra.checkIn), check_out: fmt(extra.checkOut),
+          rooms: String(Number(extra.totalRooms)), price: String(Number(extra.startingPrice)),
+        },
+      });
+      setBusy(false);
+      if (!res.ok) return setFormError(res.error);
+      clearReferral();
+      if (!res.account) return setSentTo(base.email.trim());
+      return router.push("/vendor/stays?welcome=1");
+    }
+    const id = newId("vend");
+    const passwordHash = await hashPassword(id, base.password);
     update((s) => {
       s.accounts.push({ id, role: "vendor", track: "stays", name: base.ownerName.trim(), email: base.email.trim(), phone: base.phone.trim(), passwordHash, createdAt: new Date().toISOString(), referredBy: referrerFor(s, "vendor") });
-      s.stays[id] = {
-        property: {
-          name: base.businessName.trim(),
-          type: extra.propertyType as StayType,
-          destinationSlug: base.destinationSlug,
-          area: base.area.trim(),
-          address: base.address.trim(),
-          mapsUrl: base.mapsUrl.trim() || undefined,
-          description: extra.description.trim(),
-          checkIn: fmt(extra.checkIn),
-          checkOut: fmt(extra.checkOut),
-          contactEmail: base.email.trim(),
-          contactPhone: base.phone.trim(),
-          amenities: [],
-          photos: [],
-          status: "in-review",
-        },
-        rooms: [
-          {
-            id: newId("room"),
-            name: extra.propertyType === "Hostel" ? "Dorm bed" : "Standard Room",
-            sleeps: extra.propertyType === "Hostel" ? 1 : 2,
-            bed: extra.propertyType === "Hostel" ? "Bunk bed" : "Double bed",
-            size: "",
-            basePrice: Number(extra.startingPrice),
-            units: Number(extra.totalRooms),
-            features: [],
-          },
-        ],
-        inventory: {},
-        rates: {},
-      };
+      s.stays[id] = newStaysData({
+        name: base.businessName.trim(), type: extra.propertyType, destinationSlug: base.destinationSlug, area: base.area.trim(), address: base.address.trim(),
+        mapsUrl: base.mapsUrl.trim(), description: extra.description.trim(), checkIn: fmt(extra.checkIn), checkOut: fmt(extra.checkOut),
+        email: base.email.trim(), phone: base.phone.trim(), rooms: [starterRoom(extra.propertyType, Number(extra.totalRooms), Number(extra.startingPrice))],
+      });
       s.sessionId = id;
     });
     clearReferral();
     router.push("/vendor/stays?welcome=1");
   };
+
+  if (sentTo) return <CheckEmail email={sentTo} loginHref="/login/vendor" />;
 
   return (
     <form onSubmit={submit} noValidate className="space-y-10">
@@ -126,6 +121,7 @@ export function StaysSignupForm() {
         </Field>
       </fieldset>
 
+      {formError && <FormError text={formError} />}
       <SubmitRow busy={busy} label="Create hotel account" />
     </form>
   );

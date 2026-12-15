@@ -1,9 +1,9 @@
 /**
- * Brand name and tagline. There is no logo yet: the name is shown as a text wordmark.
+ * Brand name and tagline. The logo (Miles the dog plus the name) is in components/layout/BrandMark.tsx.
  */
 export const site = {
   name: "LocalMiles",
-  tagline: "Travel is just the beginning",
+  tagline: "Explore like a local",
   description:
     "Book hotels with zero commission and unlock a Digital Passport of local perks at the cafés, restaurants, shops and adventures around your stay.",
 };

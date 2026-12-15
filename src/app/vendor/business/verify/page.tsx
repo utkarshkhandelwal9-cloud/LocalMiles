@@ -1,21 +1,22 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useState, type FormEvent } from "react";
-import { updateBusiness, useBusiness } from "@/components/vendor/business/useBusiness";
+import { useBusiness } from "@/components/vendor/business/useBusiness";
 import { PageHeader } from "@/components/vendor/VendorShell";
 import { Icon } from "@/components/ui/Icon";
-import { offerAvailability, verifyPassport, type VerifyResult } from "@/lib/verify";
+import { verifyPassport, type VerifyResult } from "@/lib/verify";
 import { formatDate } from "@/lib/format";
-import { newId } from "@/lib/store";
-import { getDestination, getHotel } from "@/lib/queries";
-import { isOfferEligible, zonesContaining } from "@/lib/geo";
-import { placeCoords } from "@/data/geo";
+import { newId, update } from "@/lib/store";
+import { offerCheck, redeemOffer, type RedeemResult } from "@/lib/redeem";
+import { getDestination } from "@/lib/queries";
 import { QrScanner } from "@/components/scan/QrScanner";
 
 const problems: Record<Exclude<VerifyResult["status"], "valid">, (r: VerifyResult, town: string) => { title: string; body: string }> = {
   "invalid-format": () => ({ title: "That isn’t a passport code", body: "Codes are 8 letters and numbers, like K7QM 4XPA. Ask the guest to show the code again." }),
   "not-found": () => ({ title: "No passport with this code", body: "Check each character with the guest. Passports are only issued for confirmed bookings." }),
   cancelled: () => ({ title: "Passport deactivated", body: "The booking behind this passport was cancelled, so it can’t be used." }),
+  locked: () => ({ title: "Passport not unlocked yet", body: "This guest has a booking but hasn’t unlocked their passport. They can do it in a minute on the LocalMiles site: ₹99 covers every trip for a year." }),
   "wrong-destination": (r, town) => ({ title: "Passport is for another town", body: `This passport is for a stay in ${"destinationName" in r ? r.destinationName : "another town"}. Only stays in ${town} can use offers here.` }),
   "not-started": (r) => ({ title: "Stay hasn’t started yet", body: `This passport becomes valid on ${"booking" in r ? formatDate(r.booking.checkIn) : "check-in"}.` }),
   ended: (r) => ({ title: "Stay has ended", body: `This passport expired on ${"booking" in r ? formatDate(r.booking.checkOut) : "check-out"}.` }),
@@ -31,11 +32,6 @@ export default function Verify() {
   const [party, setParty] = useState("");
   const town = state.businesses[account.id].profile.destinationSlug;
   const townName = getDestination(town)?.name ?? town;
-
-  const stayZone = (hotelSlug: string) => {
-    const at = placeCoords[getHotel(hotelSlug)?.slug ?? ""];
-    return at ? zonesContaining(state, at)[0]?.id : undefined;
-  };
 
   const check = (e: FormEvent) => {
     e.preventDefault();
@@ -58,14 +54,12 @@ export default function Verify() {
     setBill("");
     setParty("");
   };
-  // Clubbing: in one visit, a second offer can only be added when every offer involved allows clubbing.
-  const clubBlock = (offerId: string) => {
-    if (!done.length) return null;
-    const offer = data.offers.find((o) => o.id === offerId);
-    const others = done.map((id) => data.offers.find((o) => o.id === id)).filter(Boolean);
-    if (!offer?.combinable) return "Can’t be clubbed with other offers";
-    const strict = others.find((o) => !o!.combinable);
-    return strict ? `Can’t be clubbed with “${strict.title}”` : null;
+  const redeem = (offerId: string) => {
+    if (result?.status !== "valid") return;
+    let outcome: RedeemResult = { ok: false, reason: "Please try again" };
+    update((s) => void (outcome = redeemOffer(s, account.id, { code: result.code, offerId, id: newId("red"), via: "website", billAmount: Number(bill) || undefined, partySize: Number(party) || undefined })));
+    // If it was refused, the list below already shows why.
+    if ((outcome as RedeemResult).ok) setDone((d) => [...d, offerId]);
   };
 
   return (
@@ -144,10 +138,7 @@ export default function Verify() {
             {data.offers.length === 0 && <p className="mt-2 text-sm text-ink-muted">You have no offers yet.</p>}
             <ul className="mt-3 space-y-2">
               {data.offers.map((o) => {
-                const avail = offerAvailability(data, o, result.code);
-                const eligible = avail.ok && !isOfferEligible(state, account.id, o.id) ? { ok: false as const, reason: "Not approved by the platform" } : avail;
-                const club = eligible.ok ? clubBlock(o.id) : null;
-                const a = club ? { ok: false as const, reason: club } : eligible;
+                const a = offerCheck(state, account.id, o, result.code);
                 const justDone = done.includes(o.id);
                 return (
                   <li key={o.id} className="flex items-center justify-between gap-3 rounded-xl border border-ink/10 px-4 py-3">
@@ -164,12 +155,7 @@ export default function Verify() {
                       <button
                         type="button"
                         disabled={!a.ok}
-                        onClick={() => {
-                          updateBusiness(account.id, (b) =>
-                            void b.redemptions.push({ id: newId("red"), offerId: o.id, offerTitle: o.title, code: result.code, guestName: result.booking.guest.fullName, hotelName: result.hotelName, redeemedAt: new Date().toISOString(), zoneId: stayZone(result.booking.hotelSlug), billAmount: Number(bill) || undefined, partySize: Number(party) || undefined }),
-                          );
-                          setDone((d) => [...d, o.id]);
-                        }}
+                        onClick={() => redeem(o.id)}
                         className="shrink-0 rounded-full bg-clay px-4 py-2 text-sm font-semibold text-white disabled:bg-ink/10 disabled:text-ink-muted"
                       >
                         Redeem
@@ -184,6 +170,15 @@ export default function Verify() {
         </div>
       )}
 
+      {!result && (
+        <Link href="/demo/whatsapp" className="flex items-center justify-between gap-4 rounded-2xl border border-ink/10 bg-white p-5 hover:border-ink/25">
+          <span>
+            <span className="block font-semibold">Redeem on WhatsApp instead</span>
+            <span className="mt-1 block text-sm text-ink-soft">No login needed: send the guest’s code and pick the offer. Try the preview.</span>
+          </span>
+          <Icon name="arrowRight" className="h-5 w-5 shrink-0" />
+        </Link>
+      )}
       {!result && (
         <p className="text-xs text-ink-muted">A passport is valid from the guest’s check-in date to their check-out date, only for stays in your town, and only while the booking is active.</p>
       )}

@@ -3,7 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { businessTypes, type BusinessType } from "@/lib/types";
-import { hashPassword } from "@/lib/auth";
+import { hashPassword, realAuth, signUpReal } from "@/lib/auth";
+import { newBusinessData } from "@/lib/vendorData";
+import { CheckEmail } from "./CheckEmail";
+import { FormError } from "./CustomerSignupForm";
 import { newId, update } from "@/lib/store";
 import { clearReferral, referrerFor } from "@/lib/referrals";
 import { Field, TextInput, type Errors } from "./Field";
@@ -19,6 +22,8 @@ export function BusinessSignupForm() {
   const [extra, setExtra] = useState<Extra>({ businessType: "", hours: "", description: "" });
   const [errors, setErrors] = useState<Errors<BaseKey | ExtraKey>>({});
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+  const [formError, setFormError] = useState("");
 
   const setX = (k: ExtraKey, v: string) => {
     setExtra((x) => ({ ...x, [k]: v }));
@@ -36,34 +41,36 @@ export function BusinessSignupForm() {
       return;
     }
     setBusy(true);
+    if (realAuth) {
+      const res = await signUpReal({
+        email: base.email, password: base.password, name: base.ownerName, phone: base.phone, role: "vendor", track: "business", redirectPath: "/vendor/business?welcome=1",
+        listing: {
+          name: base.businessName.trim(), type: extra.businessType, destination: base.destinationSlug, area: base.area.trim(), address: base.address.trim(),
+          maps_url: base.mapsUrl.trim(), description: extra.description.trim(), hours: extra.hours.trim(),
+        },
+      });
+      setBusy(false);
+      if (!res.ok) return setFormError(res.error);
+      clearReferral();
+      if (!res.account) return setSentTo(base.email.trim());
+      return router.push("/vendor/business?welcome=1");
+    }
     const id = newId("vend");
     const passwordHash = await hashPassword(id, base.password);
     update((s) => {
       s.accounts.push({ id, role: "vendor", track: "business", name: base.ownerName.trim(), email: base.email.trim(), phone: base.phone.trim(), passwordHash, createdAt: new Date().toISOString(), referredBy: referrerFor(s, "vendor") });
-      s.businesses[id] = {
-        profile: {
-          name: base.businessName.trim(),
-          type: extra.businessType as BusinessType,
-          destinationSlug: base.destinationSlug,
-          area: base.area.trim(),
-          address: base.address.trim(),
-          mapsUrl: base.mapsUrl.trim() || undefined,
-          description: extra.description.trim(),
-          hours: extra.hours.trim(),
-          contactEmail: base.email.trim(),
-          contactPhone: base.phone.trim(),
-          status: "in-review",
-        },
-        offers: [],
-        redemptions: [],
-        geo: { location: null, approved: null, status: "unset", zoneIds: [], radiusM: s.platform.settings.defaultRadiusM, notifyNearby: true },
-        geoStats: {},
-      };
+      s.businesses[id] = newBusinessData(
+        { name: base.businessName.trim(), type: extra.businessType, destinationSlug: base.destinationSlug, area: base.area.trim(), address: base.address.trim(),
+          mapsUrl: base.mapsUrl.trim(), description: extra.description.trim(), hours: extra.hours.trim(), email: base.email.trim(), phone: base.phone.trim() },
+        s.platform.settings.defaultRadiusM,
+      );
       s.sessionId = id;
     });
     clearReferral();
     router.push("/vendor/business?welcome=1");
   };
+
+  if (sentTo) return <CheckEmail email={sentTo} loginHref="/login/vendor" />;
 
   return (
     <form onSubmit={submit} noValidate className="space-y-10">
@@ -95,6 +102,7 @@ export function BusinessSignupForm() {
         </Field>
       </fieldset>
 
+      {formError && <FormError text={formError} />}
       <SubmitRow busy={busy} label="Create partner account" />
     </form>
   );

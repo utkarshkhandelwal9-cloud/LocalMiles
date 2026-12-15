@@ -3,11 +3,12 @@ import type { BusinessVendorData, Offer, StoredBooking } from "./types";
 import { getDestination, getHotel } from "./queries";
 import { todayISO } from "./format";
 import { isValidCodeFormat, normaliseCode } from "./passport";
+import { passportUnlocked } from "./membership";
 
 export type VerifyResult =
   | { status: "invalid-format" }
   | { status: "not-found"; code: string }
-  | { status: "cancelled" | "not-started" | "ended" | "wrong-destination" | "valid"; code: string; booking: StoredBooking; hotelName: string; destinationName: string };
+  | { status: "cancelled" | "locked" | "not-started" | "ended" | "wrong-destination" | "valid"; code: string; booking: StoredBooking; hotelName: string; destinationName: string };
 
 /** Checks a Digital Passport code for use at a partner business today. */
 export function verifyPassport(s: AppState, business: BusinessVendorData, input: string, today = todayISO()): VerifyResult {
@@ -20,6 +21,7 @@ export function verifyPassport(s: AppState, business: BusinessVendorData, input:
   const base = { code, booking, hotelName: hotel?.name ?? "Unknown hotel", destinationName: destination?.name ?? "" };
   if (booking.status === "cancelled") return { status: "cancelled", ...base };
   if (hotel?.destinationSlug !== business.profile.destinationSlug) return { status: "wrong-destination", ...base };
+  if (!passportUnlocked(s, booking)) return { status: "locked", ...base };
   if (today < booking.checkIn) return { status: "not-started", ...base };
   if (today > booking.checkOut || booking.status === "checked-out") return { status: "ended", ...base };
   return { status: "valid", ...base };

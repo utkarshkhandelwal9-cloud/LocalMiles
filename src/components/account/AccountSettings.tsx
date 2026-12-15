@@ -18,15 +18,16 @@ export function AccountSettings({ nameLabel = "Full name" }: { nameLabel?: strin
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
   if (!account) return null;
 
-  const saveProfile = (e: FormEvent) => {
+  const saveProfile = async (e: FormEvent) => {
     e.preventDefault();
     if (profile.name.trim().length < 2) return setProfileMsg({ ok: false, text: "Please enter a name." });
     if (!emailOk(profile.email)) return setProfileMsg({ ok: false, text: "Please enter a valid email." });
     if (!phoneOk(profile.phone)) return setProfileMsg({ ok: false, text: "Please enter a 10-digit phone number." });
     const clash = getState().accounts.some((a) => a.id !== account.id && a.email.toLowerCase() === profile.email.trim().toLowerCase());
     if (clash) return setProfileMsg({ ok: false, text: "Another account already uses that email." });
-    updateAccount(account.id, { name: profile.name.trim(), email: profile.email.trim(), phone: profile.phone.trim() });
-    setProfileMsg({ ok: true, text: "Saved." });
+    const res = await updateAccount(account.id, { name: profile.name.trim(), email: profile.email.trim(), phone: profile.phone.trim() });
+    if (res.error) return setProfileMsg({ ok: false, text: res.error });
+    setProfileMsg({ ok: true, text: res.note ?? "Saved." });
   };
 
   const savePassword = async (e: FormEvent) => {

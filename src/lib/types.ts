@@ -86,6 +86,22 @@ export interface Booking {
   createdAt: string; // ISO
 }
 
+/**
+ * Yearly LocalMiles membership. ₹99 unlocks the Digital Passport on every trip that starts while it lasts.
+ * Keyed by the guest's email, so it works for bookings made signed in or signed out.
+ */
+export interface Membership {
+  id: string;
+  email: string;
+  startedAt: string; // ISO
+  /** Last day (yyyy-mm-dd) a trip may start on and still be covered. */
+  until: string;
+  amount: number;
+  /** "upi" = paid; "intro" = given free to travellers who booked before memberships existed. */
+  method: "upi" | "intro";
+  paymentRef?: string;
+}
+
 // ── Accounts & vendors ────────────────────────────────────────────
 
 export type BookingStatus = "confirmed" | "checked-in" | "checked-out" | "cancelled";
@@ -273,6 +289,8 @@ export interface Redemption {
   billAmount?: number;
   /** Number of people in the group (optional). */
   partySize?: number;
+  /** Where the vendor redeemed it. Missing = website. */
+  via?: "website" | "whatsapp";
 }
 
 export interface PartnerReview {

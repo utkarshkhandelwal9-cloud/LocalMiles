@@ -1,4 +1,4 @@
-import type { Account, BusinessVendorData, NearbyAlert, PartnerReview, PlatformGeo, Redemption, StayVendorData, StoredBooking } from "@/lib/types";
+import type { Account, BusinessVendorData, Membership, NearbyAlert, PartnerReview, PlatformGeo, Redemption, StayVendorData, StoredBooking } from "@/lib/types";
 import { placeCoords, seedPlatformGeo } from "./geo";
 import { addDays, toISODate } from "@/lib/format";
 import { quote } from "@/lib/pricing";
@@ -21,7 +21,7 @@ export const demoAccounts = {
 export const DEMO_PASSWORD = "demo1234";
 
 export interface AppState {
-  version: 5;
+  version: 6;
   accounts: Account[];
   sessionId: string | null;
   bookings: StoredBooking[];
@@ -37,6 +37,8 @@ export interface AppState {
   prefs: Record<string, { nearbyAlerts: boolean }>;
   /** V2: customerId → location-based alerts delivered (simulated). */
   alerts: Record<string, NearbyAlert[]>;
+  /** Yearly passport memberships (₹99). */
+  memberships: Membership[];
 }
 
 /** Builds the demo dataset with dates relative to today, so the demo always has live, upcoming and past stays. */
@@ -227,8 +229,8 @@ export function seedState(today = new Date()): AppState {
     },
   };
 
-  return {
-    version: 5,
+  const s: AppState = {
+    version: 6,
     accounts: [
       {
         id: demoAccounts.customer.id,
@@ -269,7 +271,10 @@ export function seedState(today = new Date()): AppState {
     stays: { [demoAccounts.stays.id]: stays },
     businesses: { [demoAccounts.business.id]: business, [demoAccounts.cafe.id]: cafeBusiness(today), [demoAccounts.vjs.id]: vjsBusiness(today) },
     ...geoSeed(today),
+    memberships: [],
   };
+  s.memberships = introMemberships(s.bookings, today);
+  return s;
 }
 
 /** A second partner (café) whose new location is waiting for admin approval. */
@@ -513,11 +518,28 @@ function geoSeed(today: Date) {
   };
 }
 
-/** Upgrade older saved data (V1 = version 2, V2 = version 3, version 4) without losing anything the user created. */
-export function upgradeState(old: Omit<AppState, "version" | "platform" | "prefs" | "alerts"> & { version: number } & Partial<AppState>, today = new Date()): AppState {
+/** Everyone who booked before memberships existed gets a free year, so nothing they had stops working. */
+function introMemberships(bookings: StoredBooking[], today: Date, have: Membership[] = []): Membership[] {
+  const known = new Set(have.map((m) => m.email));
+  const until = toISODate(addDays(today, 365));
+  const out: Membership[] = [];
+  for (const b of bookings) {
+    const email = b.guest.email.trim().toLowerCase();
+    if (known.has(email)) continue;
+    known.add(email);
+    out.push({ id: `mem_intro_${out.length + have.length}`, email, startedAt: today.toISOString(), until, amount: 0, method: "intro" });
+  }
+  return out;
+}
+
+/** Upgrade older saved data (V1 = version 2, V2 = version 3, versions 4 and 5) without losing anything the user created. */
+export function upgradeState(old: Omit<AppState, "version" | "platform" | "prefs" | "alerts" | "memberships"> & { version: number } & Partial<AppState>, today = new Date()): AppState {
   const fresh = seedState(today);
   const createdAt = addDays(today, -120).toISOString();
-  const s = (old.platform ? { ...old, version: 5 } : { ...old, version: 5, ...geoSeed(today) }) as AppState;
+  const s = (old.platform ? { ...old, version: 6 } : { ...old, version: 6, ...geoSeed(today) }) as AppState;
+  // Version 6: yearly memberships. Travellers who already booked keep their passports working.
+  s.memberships ??= [];
+  s.memberships.push(...introMemberships(s.bookings, today, s.memberships));
   if (!s.accounts.some((a) => a.id === demoAccounts.vjs.id) && !s.accounts.some((a) => a.email === demoAccounts.vjs.email)) {
     s.accounts.push(vjsAccount(addDays(today, -7).toISOString()));
     s.businesses[demoAccounts.vjs.id] = fresh.businesses[demoAccounts.vjs.id];

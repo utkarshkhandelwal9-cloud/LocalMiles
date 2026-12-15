@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { Booking } from "@/lib/types";
 import { getDestination, getHotel, getPartners } from "@/lib/queries";
@@ -5,11 +7,18 @@ import { formatDate, formatPrice, nightsBetween, plural } from "@/lib/format";
 import { planToQuery } from "@/lib/tripPlanner";
 import { PassportCard } from "./PassportCard";
 import { PassportPerks } from "./PassportPerks";
+import { UsedPerks } from "./UsedPerks";
 import { Icon } from "@/components/ui/Icon";
+import { UnlockPassport } from "./UnlockPassport";
+import { useAppState } from "@/lib/store";
+import { passportUnlocked } from "@/lib/membership";
 
 /** The full passport view: card, how to use it, perks and the stay it belongs to. */
 export function PassportDetails({ booking }: { booking: Booking & { status?: string } }) {
+  const s = useAppState();
   const cancelled = booking.status === "cancelled";
+  // Until the browser data has loaded, show the passport as it was booked rather than flashing a lock.
+  const locked = !!s && !cancelled && !passportUnlocked(s, booking);
   const hotel = getHotel(booking.hotelSlug);
   const destination = hotel && getDestination(hotel.destinationSlug);
   if (!hotel || !destination) return null;
@@ -19,7 +28,8 @@ export function PassportDetails({ booking }: { booking: Booking & { status?: str
   return (
     <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
       <div className="min-w-0 space-y-10">
-        <PassportCard booking={booking} hotel={hotel} destination={destination} perkCount={perks.length} />
+        <UnlockPassport booking={booking} perkCount={perks.length} town={destination.name} />
+        <PassportCard booking={booking} hotel={hotel} destination={destination} perkCount={perks.length} locked={locked} />
 
         {cancelled && (
           <p className="flex items-start gap-3 rounded-xl bg-clay-soft p-4 text-sm text-ink" role="alert">
@@ -27,10 +37,11 @@ export function PassportDetails({ booking }: { booking: Booking & { status?: str
             The booking behind this passport was cancelled, so partners can’t accept this code.
           </p>
         )}
+        <UsedPerks code={booking.code} />
         {!cancelled && (
         <section aria-labelledby="perks-title">
           <h2 id="perks-title" className="font-display text-3xl">
-            Your perks in {destination.name}
+            {locked ? "Perks waiting for you" : "Your perks"} in {destination.name}
           </h2>
           <p className="mb-6 mt-1 text-ink-muted">Valid {formatDate(booking.checkIn)} – {formatDate(booking.checkOut)}.</p>
           <PassportPerks perks={perks} />

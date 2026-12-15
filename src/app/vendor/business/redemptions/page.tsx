@@ -59,7 +59,7 @@ export default function Redemptions() {
         ) : (
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-ink-muted">
-              <tr className="border-b border-ink/10"><th className="px-5 py-3">When</th><th className="px-3 py-3">Guest</th><th className="px-3 py-3">Passport</th><th className="px-3 py-3">Offer</th><th className="px-5 py-3">Staying at</th></tr>
+              <tr className="border-b border-ink/10"><th className="px-5 py-3">When</th><th className="px-3 py-3">Guest</th><th className="px-3 py-3">Passport</th><th className="px-3 py-3">Offer</th><th className="px-3 py-3">Staying at</th><th className="px-5 py-3">Redeemed on</th></tr>
             </thead>
             <tbody className="divide-y divide-ink/10">
               {list.map((r) => (
@@ -68,7 +68,8 @@ export default function Redemptions() {
                   <td className="px-3 py-3 font-medium">{r.guestName}</td>
                   <td className="px-3 py-3 font-mono">{r.code}</td>
                   <td className="px-3 py-3">{r.offerTitle}</td>
-                  <td className="px-5 py-3 text-ink-soft">{r.hotelName}</td>
+                  <td className="px-3 py-3 text-ink-soft">{r.hotelName}</td>
+                  <td className="px-5 py-3 text-ink-soft">{r.via === "whatsapp" ? "WhatsApp" : "Website"}</td>
                 </tr>
               ))}
             </tbody>

@@ -7,9 +7,12 @@ import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { PassportDetails } from "./PassportDetails";
+import { useAppState } from "@/lib/store";
+import { passportUnlocked } from "@/lib/membership";
 
 export function ConfirmationView({ code }: { code: string }) {
   const { hydrated, findByCode } = useBookings();
+  const state = useAppState();
   if (!hydrated) return <div className="h-96 animate-pulse rounded-2xl bg-sand/60" aria-busy="true" />;
 
   const booking = findByCode(code);
@@ -39,7 +42,7 @@ export function ConfirmationView({ code }: { code: string }) {
         </h1>
         <p className="mt-3 text-lg text-ink-muted">
           {hotel.name} is expecting you on {formatDate(booking.checkIn, { weekday: "long", day: "numeric", month: "long" })}. Your confirmation will be sent to{" "}
-          <span className="font-medium text-ink">{booking.guest.email}</span>. Your Digital Passport is ready below.
+          <span className="font-medium text-ink">{booking.guest.email}</span>. {state && !passportUnlocked(state, booking) ? "Unlock your Digital Passport below to use local perks: ₹99 covers every trip for a year." : "Your Digital Passport is ready below."}
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <ButtonLink href={`/passport/${booking.code}`}>

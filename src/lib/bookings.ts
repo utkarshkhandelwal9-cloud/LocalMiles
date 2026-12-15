@@ -7,13 +7,13 @@ import { update, useAppState } from "./store";
 import { currentAccount } from "./auth";
 
 /** Saves a confirmed booking. Its Digital Passport exists from this moment. */
-export function saveBooking(booking: Booking) {
+export function saveBooking(booking: Booking | StoredBooking) {
   update((s) => {
     const account = currentAccount(s);
     const stored: StoredBooking = {
-      ...booking,
       status: "confirmed",
       customerId: account?.role === "customer" ? account.id : undefined,
+      ...booking,
     };
     s.bookings = [stored, ...s.bookings.filter((b) => b.code !== booking.code)];
   });

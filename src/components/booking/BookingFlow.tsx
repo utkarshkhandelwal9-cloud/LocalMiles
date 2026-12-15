@@ -9,6 +9,8 @@ import { useSession } from "@/lib/auth";
 import { formatDate, formatPrice, plural } from "@/lib/format";
 import { generatePassportCode } from "@/lib/passport";
 import { saveBooking } from "@/lib/bookings";
+import { bookInDatabase } from "@/lib/supabase/trips";
+import { realAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Steps } from "./Steps";
@@ -50,6 +52,7 @@ export function BookingFlow({
   const [errors, setErrors] = useState<Errors>({});
   const [agree, setAgree] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [saveError, setSaveError] = useState("");
   // Prefill the lead guest from the signed-in traveller, once.
   useEffect(() => {
     if (customer) setGuest((g) => (g.fullName || g.email ? g : { ...g, fullName: customer.name, email: customer.email, phone: customer.phone }));
@@ -68,24 +71,24 @@ export function BookingFlow({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const confirm = () => {
+  const confirm = async () => {
     if (soldOut) return;
     setSubmitting(true);
+    setSaveError("");
+    const details = { hotelSlug: hotel.slug, roomId: room.id, checkIn, checkOut, guests, guest: { ...guest, fullName: guest.fullName.trim(), email: guest.email.trim() } };
+    // Live listings are booked in the database, which checks availability and prices and issues the passport code.
+    const saved = await bookInDatabase(details);
+    if (saved.ok === false) {
+      setSubmitting(false);
+      return setSaveError(saved.error);
+    }
+    if (saved.ok === true) {
+      saveBooking(saved.booking);
+      return router.push(`/booking/confirmed?code=${saved.booking.code}`);
+    }
+    // Preview-only listing: keep the demo booking on this device.
     const code = generatePassportCode();
-    saveBooking({
-      code,
-      hotelSlug: hotel.slug,
-      roomId: room.id,
-      checkIn,
-      checkOut,
-      guests,
-      nights,
-      roomTotal: q.roomTotal,
-      taxes: q.taxes,
-      total: q.total,
-      guest: { ...guest, fullName: guest.fullName.trim(), email: guest.email.trim() },
-      createdAt: new Date().toISOString(),
-    });
+    saveBooking({ ...details, code, nights, roomTotal: q.roomTotal, taxes: q.taxes, total: q.total, createdAt: new Date().toISOString() });
     router.push(`/booking/confirmed?code=${code}`);
   };
 
@@ -175,7 +178,9 @@ export function BookingFlow({
             </ReviewRow>
             <ReviewRow title="Payment">
               <p className="text-ink-soft">
-                This is a preview with sample data. No payment is collected, and confirming will create a demo booking on this device only.
+                {realAuth
+                  ? "Pay the hotel directly when you arrive. Nothing is charged now, and LocalMiles takes no commission."
+                  : "This is a preview with sample data. No payment is collected, and confirming will create a demo booking on this device only."}
               </p>
             </ReviewRow>
           </section>
@@ -183,6 +188,11 @@ export function BookingFlow({
           {soldOut && (
             <p className="rounded-xl bg-clay-soft p-4 text-sm text-clay" role="alert">
               This room just sold out for part of your stay. <Link href={editHref} className="font-semibold underline">Choose another room or dates</Link>.
+            </p>
+          )}
+          {saveError && (
+            <p className="rounded-xl bg-clay-soft p-4 text-sm text-clay" role="alert">
+              {saveError}
             </p>
           )}
           <label className="flex cursor-pointer items-start gap-3 text-[15px] text-ink-soft">

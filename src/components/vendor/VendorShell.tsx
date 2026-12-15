@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { logOut, useSession } from "@/lib/auth";
-import { site } from "@/lib/site";
+import { BrandMark } from "@/components/layout/BrandMark";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { initials } from "@/components/layout/AccountLink";
 
@@ -42,9 +42,7 @@ export function VendorShell({
   const sidebar = (
     <nav aria-label="Dashboard" className="flex h-full flex-col">
       <div className="px-5 pb-4 pt-5">
-        <Link href="/" className="inline-flex font-display text-xl font-semibold tracking-tight">
-          {site.name}
-        </Link>
+        <BrandMark />
         <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-clay">{trackLabel}</p>
         <p className="mt-0.5 font-display text-xl leading-snug">{businessName}</p>
         {status && (

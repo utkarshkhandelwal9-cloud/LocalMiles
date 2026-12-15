@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { homeFor, logIn, logInAs } from "@/lib/auth";
+import { homeFor, logIn, logInAs, realAuth } from "@/lib/auth";
 import { demoAccounts } from "@/data/seed";
 import { getState } from "@/lib/store";
 import { Button } from "@/components/ui/Button";
@@ -65,6 +65,13 @@ export function LoginForm({ role, next }: { role: "customer" | "vendor" | "admin
         <Button type="submit" size="lg" className="w-full" disabled={busy || !email || !password}>
           {busy ? "Logging in…" : "Log in"}
         </Button>
+        {realAuth && (
+          <p className="text-center text-sm">
+            <Link href="/reset-password" className="font-medium text-ink-muted underline underline-offset-4 hover:text-ink">
+              Forgot password?
+            </Link>
+          </p>
+        )}
       </form>
 
       <div className="mt-6 rounded-2xl border border-dashed border-ink/20 p-5">

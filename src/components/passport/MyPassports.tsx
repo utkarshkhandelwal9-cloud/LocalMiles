@@ -9,11 +9,14 @@ import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { sampleBooking } from "@/data/sample";
+import { useAppState } from "@/lib/store";
+import { passportUnlocked } from "@/lib/membership";
 
 const statusText = { upcoming: "Upcoming", active: "Active now", completed: "Completed", deactivated: "Deactivated" } as const;
 
 export function MyPassports() {
   const { bookings: all, hydrated } = useBookings();
+  const state = useAppState();
   const bookings = all.filter((b) => b.status !== "cancelled");
   if (!hydrated) return <div className="h-40 animate-pulse rounded-2xl bg-sand/60" aria-busy="true" />;
 
@@ -38,14 +41,15 @@ export function MyPassports() {
         const destination = hotel && getDestination(hotel.destinationSlug);
         if (!hotel || !destination) return null;
         const status = passportStatus(b);
+        const locked = !!state && !passportUnlocked(state, b);
         const [x, y] = splitCode(b.code);
         return (
           <li key={b.code}>
             <Link href={`/passport/${b.code}`} className="group flex h-full flex-col rounded-2xl bg-forest p-6 text-paper transition-colors hover:bg-forest-light">
               <div className="flex items-center justify-between">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-paper/60">Digital Passport</p>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${status === "active" ? "bg-clay text-white" : "bg-paper/15"}`}>
-                  {statusText[status]}
+                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${locked ? "bg-paper text-forest" : status === "active" ? "bg-clay text-white" : "bg-paper/15"}`}>
+                  {locked ? "Perks locked" : statusText[status]}
                 </span>
               </div>
               <p className="mt-5 font-mono text-3xl font-bold tracking-[0.12em]">

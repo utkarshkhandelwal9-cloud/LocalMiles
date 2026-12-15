@@ -6,9 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:db": "node supabase/tests/security.test.mjs",
+    "seed:gen": "node scripts/gen-catalogue-seed.cjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "jsqr": "1.4.0",
     "next": "15.5.29",
     "qrcode": "1.5.4",
@@ -16,12 +20,14 @@
     "react-dom": "19.1.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^20.17.0",
     "@types/qrcode": "1.5.5",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.49",
+    "sucrase": "^3.35.1",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.3"
   }

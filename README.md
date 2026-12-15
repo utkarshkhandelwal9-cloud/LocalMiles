@@ -1,6 +1,6 @@
 # LocalMiles — travel platform prototype
 
-*Travel is just the beginning*
+*Explore like a local*
 
 Zero-commission hotel booking with a **Digital Passport**: every confirmed booking issues a unique
 8-character code that guests show at partner cafés, restaurants, souvenir shops and activity providers.
@@ -124,7 +124,7 @@ src/
 
 ## Swapping things later
 
-- **Brand:** the name “LocalMiles” and tagline “Travel is just the beginning” live in `src/lib/site.ts`; the text wordmark is `src/components/layout/BrandMark.tsx` (add a logo there when one exists).
+- **Brand:** the name “LocalMiles” and tagline “Explore like a local” live in `src/lib/site.ts`; the logo (Miles the dog plus the name) is `src/components/layout/BrandMark.tsx` and `Miles.tsx`; browser and phone icons are `src/app/icon.svg`, `favicon.ico` and `apple-icon.png`.
 - **Data:** replace the functions in `src/lib/queries.ts` with API calls; pages only use those.
 - **Persistence:** everything goes through `src/lib/store.ts`; swap it (and `src/lib/auth.ts`) for a real API.
 - **Passport codes** come from `generatePassportCode()` in `src/lib/passport.ts` (8 characters,

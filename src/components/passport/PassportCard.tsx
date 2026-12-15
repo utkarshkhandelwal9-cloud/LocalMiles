@@ -1,9 +1,10 @@
 import type { Booking, Destination, Hotel } from "@/lib/types";
 import { formatDate, plural } from "@/lib/format";
 import { passportStatus, splitCode, type PassportStatus } from "@/lib/passport";
-import { site } from "@/lib/site";
+import { BrandLockup } from "@/components/layout/BrandMark";
 import { CopyCode } from "./CopyCode";
 import { PassportQR } from "./PassportQR";
+import { Icon } from "@/components/ui/Icon";
 
 const statusLabel: Record<PassportStatus, string> = {
   upcoming: "Activates at check-in",
@@ -17,11 +18,14 @@ export function PassportCard({
   hotel,
   destination,
   perkCount,
+  locked = false,
 }: {
   booking: Booking & { status?: string };
   hotel: Hotel;
   destination: Destination;
   perkCount: number;
+  /** Perks need a yearly membership; the booking itself stands either way. */
+  locked?: boolean;
 }) {
   const status = passportStatus(booking);
   const [a, b] = splitCode(booking.code);
@@ -39,7 +43,9 @@ export function PassportCard({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-paper/60">Digital Passport</p>
-            <p className="mt-1 font-mono text-xs tracking-wider text-paper/70">{site.name}</p>
+            <div className="mt-3">
+              <BrandLockup tone="light" eye="#1F3A32" />
+            </div>
           </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
@@ -47,7 +53,7 @@ export function PassportCard({
             }`}
           >
             {status === "active" && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
-            {statusLabel[status]}
+            {locked && status !== "deactivated" ? "Perks locked" : statusLabel[status]}
           </span>
         </div>
 
@@ -63,9 +69,15 @@ export function PassportCard({
               <CopyCode code={booking.code} />
             </div>
           </div>
-          {status !== "deactivated" && (
+          {status !== "deactivated" && locked && (
+            <p className="flex items-center gap-3 rounded-xl border border-dashed border-paper/30 p-4 text-sm text-paper/80">
+              <Icon name="lock" className="h-6 w-6 shrink-0" />
+              Unlock your passport to get the QR code partners scan.
+            </p>
+          )}
+          {status !== "deactivated" && !locked && (
             <div className="flex items-center gap-4">
-              <PassportQR code={booking.code} size={124} />
+              <PassportQR code={booking.code} size={124} className="shrink-0" />
               <p className="max-w-[14rem] text-sm text-paper/75">Show this QR code at partner cafés, activities and your hotel. They scan it instead of typing the code.</p>
             </div>
           )}
@@ -89,7 +101,7 @@ export function PassportCard({
         <p>
           Staying at <span className="font-semibold text-paper">{hotel.name}</span>, {hotel.area}
         </p>
-        <p className="font-semibold text-paper">{plural(perkCount, "local perk")} unlocked</p>
+        <p className="font-semibold text-paper">{plural(perkCount, "local perk")} {locked ? "waiting" : "unlocked"}</p>
       </div>
     </article>
   );

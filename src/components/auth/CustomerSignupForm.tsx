@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { emailTaken, hashPassword } from "@/lib/auth";
+import { emailTaken, hashPassword, realAuth, signUpReal } from "@/lib/auth";
 import { newId, update } from "@/lib/store";
 import { clearReferral, referrerFor } from "@/lib/referrals";
 import { Button } from "@/components/ui/Button";
 import { Field, TextInput, emailOk, passwordOk, phoneOk, safeNext, type Errors } from "./Field";
 import { SignedInNotice } from "./SignedInNotice";
 import { ReferralBanner } from "./ReferralBanner";
+import { CheckEmail } from "./CheckEmail";
 
 type K = "name" | "email" | "phone" | "password";
 
@@ -18,6 +19,8 @@ export function CustomerSignupForm({ next }: { next?: string }) {
   const [v, setV] = useState({ name: "", email: "", phone: "", password: "" });
   const [errors, setErrors] = useState<Errors<K>>({});
   const [busy, setBusy] = useState(false);
+  const [sentTo, setSentTo] = useState("");
+  const [formError, setFormError] = useState("");
   const set = (k: K) => (e: { target: { value: string } }) => {
     setV((x) => ({ ...x, [k]: e.target.value }));
     setErrors((x) => ({ ...x, [k]: undefined }));
@@ -34,6 +37,14 @@ export function CustomerSignupForm({ next }: { next?: string }) {
     setErrors(found);
     if (Object.keys(found).length) return;
     setBusy(true);
+    if (realAuth) {
+      const res = await signUpReal({ email: v.email, password: v.password, name: v.name, phone: v.phone, role: "customer", redirectPath: safeNext(next) ?? "/account" });
+      setBusy(false);
+      if (!res.ok) return setFormError(res.error);
+      clearReferral();
+      if (!res.account) return setSentTo(v.email.trim());
+      return router.push(safeNext(next) ?? "/account");
+    }
     const id = newId("cust");
     const passwordHash = await hashPassword(id, v.password);
     update((s) => {
@@ -43,6 +54,8 @@ export function CustomerSignupForm({ next }: { next?: string }) {
     clearReferral();
     router.push(safeNext(next) ?? "/account");
   };
+
+  if (sentTo) return <CheckEmail email={sentTo} loginHref={`/login/customer${next ? `?next=${encodeURIComponent(next)}` : ""}`} />;
 
   return (
     <div>
@@ -66,6 +79,7 @@ export function CustomerSignupForm({ next }: { next?: string }) {
         <Field label="Password" error={errors.password} hint="At least 8 characters.">
           <TextInput type="password" autoComplete="new-password" value={v.password} onChange={set("password")} invalid={!!errors.password} />
         </Field>
+        {formError && <FormError text={formError} />}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy ? "Creating account…" : "Create account"}
         </Button>
@@ -78,5 +92,13 @@ export function CustomerSignupForm({ next }: { next?: string }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+export function FormError({ text }: { text: string }) {
+  return (
+    <p className="rounded-xl bg-clay-soft px-4 py-3 text-sm text-ink" role="alert">
+      {text}
+    </p>
   );
 }
