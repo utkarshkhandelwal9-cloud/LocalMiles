@@ -1,7 +1,10 @@
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import type { Metadata } from "next";
 import { destinations } from "@/data/destinations";
+import { isLive } from "@/lib/launch";
 import { partnerCategories } from "@/data/partners";
-import { getDestination, getPartners } from "@/lib/queries";
+import { getDestination, getLivePartners } from "@/lib/queries";
 import type { PartnerCategory } from "@/lib/types";
 import { plural } from "@/lib/format";
 import { OfferCard, categoryIcon } from "@/components/offers/OfferCard";
@@ -23,10 +26,11 @@ function href(sp: Search) {
 }
 
 export default async function OffersPage({ searchParams }: { searchParams: Promise<Search> }) {
+  registerCatalogue(await loadDbCatalogue());
   const sp = await searchParams;
   const destination = sp.destination ? getDestination(sp.destination) : undefined;
   const category = partnerCategories.includes(sp.category as PartnerCategory) ? (sp.category as PartnerCategory) : undefined;
-  const list = getPartners({ destination: destination?.slug, category });
+  const list = getLivePartners({ destination: destination?.slug, category });
   const current = { destination: destination?.slug, category };
 
   return (
@@ -63,7 +67,7 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
           <ChipLink href={href({ ...current, destination: undefined })} active={!destination}>
             Everywhere
           </ChipLink>
-          {destinations.map((d) => (
+          {destinations.filter((d) => isLive(d.slug)).map((d) => (
             <ChipLink key={d.slug} href={href({ ...current, destination: d.slug })} active={destination?.slug === d.slug}>
               {d.name}
             </ChipLink>

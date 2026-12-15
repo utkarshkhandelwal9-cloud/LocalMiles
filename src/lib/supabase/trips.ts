@@ -76,3 +76,27 @@ export async function fetchMyTrips(): Promise<{ bookings: StoredBooking[]; membe
     .map((r) => toBooking(r, r.properties!.slug, r.room_types!.code!));
   return { bookings, memberships: ((m.data ?? []) as MembershipRow[]).map(toMembership) };
 }
+
+/**
+ * A passport opened from its code on a device that didn't make the booking (e.g. the email link).
+ * The database never shares the guest's email, so the booking is keyed to a stand-in address made from the code.
+ */
+export async function fetchPassportByCode(code: string): Promise<{ booking: StoredBooking; membership?: Membership } | null> {
+  const sb = getSupabaseBrowser();
+  if (!sb) return null;
+  const { data } = await sb.rpc("passport_by_code", { p_code: code });
+  if (!data) return null;
+  const p = data as {
+    code: string; hotel_slug: string; room: string; check_in: string; check_out: string; guests: number; nights: number; room_total: number;
+    taxes: number; total: number; first_name: string; status: string; created_at: string; member_until: string | null;
+  };
+  const email = `passport-${p.code.toLowerCase()}@guest.localmiles.in`;
+  const booking: StoredBooking = {
+    code: p.code, hotelSlug: p.hotel_slug, roomId: p.room, checkIn: p.check_in, checkOut: p.check_out, guests: p.guests, nights: p.nights,
+    roomTotal: p.room_total, taxes: p.taxes, total: p.total, guest: { fullName: p.first_name, email, phone: "" }, createdAt: p.created_at, status: statusOf(p.status),
+  };
+  const membership: Membership | undefined = p.member_until
+    ? { id: `remote-${p.code}`, email, startedAt: p.created_at, until: p.member_until, amount: 99, method: "upi" }
+    : undefined;
+  return { booking, membership };
+}

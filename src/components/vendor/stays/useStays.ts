@@ -3,6 +3,7 @@
 import { useSession } from "@/lib/auth";
 import { update } from "@/lib/store";
 import type { StayVendorData } from "@/lib/types";
+import { schedulePush } from "@/lib/supabase/vendorSync";
 
 export function useStays() {
   const { account, state } = useSession();
@@ -16,6 +17,7 @@ export function updateStays(vendorId: string, mutate: (d: StayVendorData) => voi
     const d = s.stays[vendorId];
     if (d) mutate(d);
   });
+  schedulePush("stays", vendorId);
 }
 
 export function onboardingSteps(d: StayVendorData) {

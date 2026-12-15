@@ -7,7 +7,8 @@ import { MEMBERSHIP_PRICE, joinMembership, membershipFor, passportUnlocked } fro
 import { formatDate, formatPrice, plural } from "@/lib/format";
 import { Icon } from "@/components/ui/Icon";
 import { sampleBooking } from "@/data/sample";
-import { joinInDatabase } from "@/lib/supabase/trips";
+import { fetchPassportByCode, joinInDatabase } from "@/lib/supabase/trips";
+import { onlinePayments, payForPassport } from "@/lib/payments";
 
 const UPI_APPS = ["Google Pay", "PhonePe", "Paytm", "Other UPI app"] as const;
 
@@ -41,9 +42,27 @@ export function UnlockPassport({ booking, perkCount, town }: { booking: Booking 
   }
 
   const current = membershipFor(s, booking.guest.email);
+  const keep = (m: { id: string; email: string; startedAt: string; until: string; amount: number; method: "upi" | "intro"; paymentRef?: string }) =>
+    update((d) => void (d.memberships = [...d.memberships.filter((x) => x.id !== m.id), { ...m, email: booking.guest.email.toLowerCase() }]));
   const pay = () => {
     setPhase("paying");
     setPayError("");
+    if (onlinePayments) {
+      void payForPassport(booking.code, booking.guest.email).then(async (r) => {
+        if ("cancelled" in r) return setPhase("idle");
+        if ("error" in r) {
+          setPayError(r.error);
+          return setPhase("idle");
+        }
+        if ("membership" in r) keep(r.membership);
+        else {
+          const p = await fetchPassportByCode(booking.code).catch(() => null);
+          if (p?.membership) keep(p.membership);
+        }
+        setPhase("done");
+      });
+      return;
+    }
     timer.current = setTimeout(async () => {
       const ref = `demo_upi_${Date.now().toString(36)}`;
       const saved = await joinInDatabase(booking.code, ref);
@@ -88,6 +107,7 @@ export function UnlockPassport({ booking, perkCount, town }: { booking: Booking 
       </div>
 
       <div className="border-t border-ink/10 bg-paper/60 p-6 md:p-8">
+        {!onlinePayments && (
         <fieldset disabled={phase === "paying"}>
           <legend className="field-label">Pay with UPI</legend>
           <div className="flex flex-wrap gap-2">
@@ -99,6 +119,7 @@ export function UnlockPassport({ booking, perkCount, town }: { booking: Booking 
             ))}
           </div>
         </fieldset>
+        )}
         <button
           type="button"
           onClick={pay}
@@ -108,7 +129,7 @@ export function UnlockPassport({ booking, perkCount, town }: { booking: Booking 
           {phase === "paying" ? (
             <>
               <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
-              Approve {formatPrice(MEMBERSHIP_PRICE)} in {app === "Other UPI app" ? "your UPI app" : app}…
+              {onlinePayments ? "Waiting for payment…" : <>Approve {formatPrice(MEMBERSHIP_PRICE)} in {app === "Other UPI app" ? "your UPI app" : app}…</>}
             </>
           ) : (
             <>Pay {formatPrice(MEMBERSHIP_PRICE)} and unlock</>
@@ -121,7 +142,7 @@ export function UnlockPassport({ booking, perkCount, town }: { booking: Booking 
         )}
         <p className="mt-3 flex items-start gap-2 text-xs text-ink-muted">
           <Icon name="info" className="mt-px h-3.5 w-3.5 shrink-0" />
-          Preview: no money is charged. In the real app this opens your UPI app.
+          {onlinePayments ? "Secure payment by Razorpay: UPI, cards or netbanking. One payment, no auto-renewal." : "Preview: no money is charged. In the real app this opens your UPI app."}
         </p>
       </div>
     </section>

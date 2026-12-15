@@ -1,6 +1,9 @@
 "use client";
 
-import { useBookings } from "@/lib/bookings";
+import { useEffect, useState } from "react";
+import { saveBooking, useBookings } from "@/lib/bookings";
+import { fetchPassportByCode } from "@/lib/supabase/trips";
+import { update } from "@/lib/store";
 import { sampleBooking } from "@/data/sample";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -9,13 +12,28 @@ import { PassportDetails } from "./PassportDetails";
 
 export function PassportByCode({ code }: { code: string }) {
   const { hydrated, findByCode } = useBookings();
-  if (!hydrated) return <div className="h-96 animate-pulse rounded-2xl bg-sand/60" aria-busy="true" />;
+  const local = hydrated ? findByCode(code) : undefined;
+  const [lookup, setLookup] = useState<"idle" | "loading" | "done">("idle");
+  // Not on this device: fetch it from the database (e.g. opened from the confirmation email).
+  useEffect(() => {
+    if (!hydrated || local || lookup !== "idle") return;
+    setLookup("loading");
+    void fetchPassportByCode(code)
+      .then((r) => {
+        if (!r) return;
+        saveBooking(r.booking);
+        if (r.membership) update((s) => void (s.memberships.some((m) => m.id === r.membership!.id) || s.memberships.push(r.membership!)));
+      })
+      .catch(() => undefined)
+      .finally(() => setLookup("done"));
+  }, [hydrated, local, lookup, code]);
+  if (!hydrated || (!local && lookup !== "done")) return <div className="h-96 animate-pulse rounded-2xl bg-sand/60" aria-busy="true" />;
   const booking = findByCode(code);
 
   if (!booking) {
     return (
       <EmptyState icon="passport" title={`No passport found for ${code}`}>
-        <p>Check the code on your booking confirmation. In this preview, passports are saved in the browser where the booking was made.</p>
+        <p>Check the code on your booking confirmation email.</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <ButtonLink href="/passport#find">Try another code</ButtonLink>
           <ButtonLink href="/hotels" variant="outline">Find a hotel</ButtonLink>

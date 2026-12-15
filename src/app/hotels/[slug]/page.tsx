@@ -1,6 +1,9 @@
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isLive } from "@/lib/launch";
 import { hotels } from "@/data/hotels";
 import { getDestination, getHotel, getPartners } from "@/lib/queries";
 import { parseDate } from "@/lib/format";
@@ -26,13 +29,16 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  registerCatalogue(await loadDbCatalogue());
   const h = getHotel((await params).slug);
   return h ? { title: h.name, description: h.summary } : {};
 }
 
 export default async function HotelPage({ params, searchParams }: Props) {
+  registerCatalogue(await loadDbCatalogue());
   const hotel = getHotel((await params).slug);
   if (!hotel) notFound();
+  if (!isLive(hotel.destinationSlug)) redirect(`/destinations/${hotel.destinationSlug}`);
   const sp = await searchParams;
   const destination = getDestination(hotel.destinationSlug)!;
   const perks = getPartners({ destination: destination.slug });

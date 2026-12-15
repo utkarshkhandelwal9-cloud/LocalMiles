@@ -1,9 +1,10 @@
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import Link from "next/link";
 import { destinations, vibes } from "@/data/destinations";
-import { partners } from "@/data/partners";
 import { photo } from "@/data/photos";
 import { sampleBooking } from "@/data/sample";
-import { getDestination, getHotel, getPartner, getPartners, searchHotels } from "@/lib/queries";
+import { getDestination, getDestinations, getHotel, getLivePartners, getPartner, getPartners, searchHotels } from "@/lib/queries";
 import { SearchBar } from "@/components/search/SearchBar";
 import { DestinationCard } from "@/components/destinations/DestinationCard";
 import { HotelCard } from "@/components/hotels/HotelCard";
@@ -15,10 +16,12 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Photo } from "@/components/ui/Photo";
 import { Icon } from "@/components/ui/Icon";
 
-const featuredPerkSlugs = ["ganga-rapids-adventures", "assagao-bakehouse", "tapovan-bean-house", "johari-block-prints"];
+const featuredPerkSlugs = ["ganga-rapids-adventures", "tapovan-bean-house", "vjs-cafe", "laxman-jhula-crafts"];
 
-export default function HomePage() {
-  const [lead, ...rest] = destinations;
+export default async function HomePage() {
+  registerCatalogue(await loadDbCatalogue());
+  const [lead, ...rest] = getDestinations();
+  const livePartners = getLivePartners();
   const featuredHotels = searchHotels({}).slice(0, 6);
   const featuredPerks = featuredPerkSlugs.map((s) => getPartner(s)!).filter(Boolean);
   const sampleHotel = getHotel(sampleBooking.hotelSlug)!;
@@ -29,7 +32,7 @@ export default function HomePage() {
       {/* ── Hero ─────────────────────────────────────────── */}
       <section className="relative">
         <div className="relative h-[78vh] min-h-[560px] max-h-[820px] overflow-hidden bg-forest">
-          <Photo src={photo("keralaHouseboat", 2400)} alt="A houseboat on the Kerala backwaters" priority />
+          <Photo src={photo("bridgeWalk", 2400)} alt="Walking across the Ganga in Rishikesh" priority />
           <div className="absolute inset-0 bg-[rgba(12,20,17,0.42)]" />
           <div className="container relative flex h-full flex-col justify-end pb-36 md:pb-40">
             <p className="mb-4 inline-flex w-fit items-center gap-2 rounded-full bg-paper/15 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-paper backdrop-blur-sm">
@@ -57,7 +60,7 @@ export default function HomePage() {
           {[
             { k: "0%", v: "Commission on hotel bookings. You pay the hotel’s rate, nothing added." },
             { k: "1 code", v: "An 8-character Digital Passport with every confirmed stay." },
-            { k: `${partners.length}+`, v: `Local partners across ${destinations.length} destinations, and growing.` },
+            { k: `${livePartners.length}`, v: `Local partners live in Rishikesh. ${destinations.length - 1} more towns coming soon.` },
           ].map((item) => (
             <div key={item.k} className="bg-paper p-6 md:p-8">
               <dt className="font-display text-4xl text-forest md:text-5xl">{item.k}</dt>

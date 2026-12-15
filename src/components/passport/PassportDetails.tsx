@@ -10,6 +10,7 @@ import { PassportPerks } from "./PassportPerks";
 import { UsedPerks } from "./UsedPerks";
 import { Icon } from "@/components/ui/Icon";
 import { UnlockPassport } from "./UnlockPassport";
+import { BringAFriend, LeaveReview, SaveToPhone } from "./PassportExtras";
 import { useAppState } from "@/lib/store";
 import { passportUnlocked } from "@/lib/membership";
 
@@ -30,6 +31,8 @@ export function PassportDetails({ booking }: { booking: Booking & { status?: str
       <div className="min-w-0 space-y-10">
         <UnlockPassport booking={booking} perkCount={perks.length} town={destination.name} />
         <PassportCard booking={booking} hotel={hotel} destination={destination} perkCount={perks.length} locked={locked} />
+        <LeaveReview booking={booking} hotelName={hotel.name} />
+        {!cancelled && <SaveToPhone />}
 
         {cancelled && (
           <p className="flex items-start gap-3 rounded-xl bg-clay-soft p-4 text-sm text-ink" role="alert">
@@ -38,6 +41,7 @@ export function PassportDetails({ booking }: { booking: Booking & { status?: str
           </p>
         )}
         <UsedPerks code={booking.code} />
+        {!cancelled && <BringAFriend town={destination.name} townSlug={destination.slug} />}
         {!cancelled && (
         <section aria-labelledby="perks-title">
           <h2 id="perks-title" className="font-display text-3xl">

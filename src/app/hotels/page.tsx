@@ -1,5 +1,8 @@
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { isLive } from "@/lib/launch";
 import { destinations } from "@/data/destinations";
 import { getDestination, searchHotels, type HotelSort } from "@/lib/queries";
 import { formatDate, nightsBetween, parseDate, plural } from "@/lib/format";
@@ -23,6 +26,7 @@ type Search = {
 };
 
 export default async function HotelsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  registerCatalogue(await loadDbCatalogue());
   const sp = await searchParams;
   const destination = sp.destination ? getDestination(sp.destination) : undefined;
   const guests = Number(sp.guests) || undefined;
@@ -70,7 +74,7 @@ export default async function HotelsPage({ searchParams }: { searchParams: Promi
 
       <div className="mt-6 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
         <QuickDest href={buildHref(sp, undefined)} active={!destination} label="Anywhere" />
-        {destinations.map((d) => (
+        {destinations.filter((d) => isLive(d.slug)).map((d) => (
           <QuickDest key={d.slug} href={buildHref(sp, d.slug)} active={destination?.slug === d.slug} label={d.name} />
         ))}
       </div>

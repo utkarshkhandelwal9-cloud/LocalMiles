@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { isLive } from "@/lib/launch";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type FormEvent } from "react";
 import { destinations } from "@/data/destinations";
@@ -91,8 +92,9 @@ export function TripBuilder() {
           <span className="field-label">Where</span>
           <select className="field mt-1.5 w-full" value={draft.destination} onChange={(e) => setDraft({ ...draft, destination: e.target.value })}>
             {destinations.map((d) => (
-              <option key={d.slug} value={d.slug}>
+              <option key={d.slug} value={d.slug} disabled={!isLive(d.slug)}>
                 {d.name}
+                {isLive(d.slug) ? "" : " (coming soon)"}
               </option>
             ))}
           </select>
@@ -235,7 +237,7 @@ function PlanView({ plan }: { plan: TripPlan }) {
                 {stay.hotel.name}
               </Link>
               <p className="text-sm text-ink-muted">
-                {stay.hotel.type} · {stay.hotel.area} · {stay.hotel.rating} ★
+                {stay.hotel.type} · {stay.hotel.area} · {stay.hotel.rating ? `${stay.hotel.rating} ★` : "New"}
               </p>
               {!fixed && (
                 <>
@@ -261,7 +263,7 @@ function PlanView({ plan }: { plan: TripPlan }) {
                   <li key={o.hotel.slug} className="flex items-center justify-between gap-3 text-sm">
                     <Link href={`/hotels/${o.hotel.slug}?${new URLSearchParams({ checkIn: input.start, checkOut: plan.checkOut, guests: String(input.guests), room: o.room.id })}`} className="font-medium hover:underline">
                       {o.hotel.name}
-                      <span className="block text-ink-muted">{o.hotel.area} · {o.hotel.rating} ★</span>
+                      <span className="block text-ink-muted">{o.hotel.area} · {o.hotel.rating ? `${o.hotel.rating} ★` : "New"}</span>
                     </Link>
                     <span className="shrink-0">{formatPrice(o.perNight)}</span>
                   </li>

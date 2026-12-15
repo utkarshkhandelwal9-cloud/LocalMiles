@@ -8,6 +8,7 @@ const nav: VendorNavItem[] = [
   { href: "/admin", label: "Overview", icon: "grid" },
   { href: "/admin/zones", label: "Geofence zones", icon: "pin" },
   { href: "/admin/rules", label: "Radius & alert rules", icon: "settings" },
+  { href: "/admin/listings", label: "New listings", icon: "building" },
   { href: "/admin/approvals", label: "Location approvals", icon: "check" },
   { href: "/admin/verification", label: "Hotel verification", icon: "shield" },
   { href: "/admin/offers", label: "Offer eligibility", icon: "tag" },

@@ -284,5 +284,66 @@ ok("unknown passport refused", !!(await throws(`select join_membership('ZZZZZZZZ
 await owner();
 ok("guest booking now unlocked", (await q(`select private.booking_unlocked(b) u from bookings b where id = $1`, [gb.id]))[0].u === true);
 
+// Launch (0009): only launched towns take bookings.
+await owner();
+await db.exec(`insert into properties (slug, name, type, destination_slug, status, is_sample) values ('goa-sample', 'Goa Sample', 'Hotel', 'goa', 'live', true)`);
+await db.exec(`insert into room_types (property_id, code, name, sleeps, base_price, units) select id, 'std', 'Std', 2, 3000, 3 from properties where slug = 'goa-sample'`);
+await as(null);
+ok("town not launched yet refuses bookings", /not open in this town/.test(await throws(`select book_stay('goa-sample', 'std', current_date + 10, current_date + 11, 1, 'X', 'goa@test.dev', '9876543210')`) ?? ""));
+
+// Payments, confirmations and reviews (0010).
+await as(null);
+ok("browser can't record a paid membership", !!(await throws(`select pay_membership($1, 'pay_ABCDEF123')`, [gb2.passport_code])));
+ok("browser can't read booking notices", !!(await throws(`select claim_booking_notice($1)`, [gb2.passport_code])));
+await owner();
+await db.exec(`set role service_role`).catch(() => {});
+const [n1] = await q(`select claim_booking_notice($1) n`, [gb2.passport_code]);
+const [n2] = await q(`select claim_booking_notice($1) n`, [gb2.passport_code]);
+ok("server gets a new booking's notice once", n1.n?.email === "guest.b@test.dev" && n1.n?.hotel && n2.n === null);
+const [due] = await q(`select membership_due($1) d`, [gb2.passport_code]);
+ok("server sees the passport is due", due.d.status === "due");
+await owner();
+await db.exec(`update private.settings set value = 'on' where key = 'online_payments'`);
+await as(null);
+ok("with online payments on, the browser can't unlock for free", /pay online/.test(await throws(`select join_membership($1, 'demo_upi_zzz999')`, [gb2.passport_code]) ?? ""));
+const [m3] = await q(`select * from join_membership($1, 'demo_upi_abc123')`, [gb.passport_code]);
+ok("already-unlocked passports still answer", m3.id === m1.id);
+await owner();
+await db.exec(`set role service_role`).catch(() => {});
+const [p1] = await q(`select * from pay_membership($1, 'pay_ABCDEF123')`, [gb2.passport_code]);
+const [p2] = await q(`select * from pay_membership($1, 'pay_ABCDEF123')`, [gb2.passport_code]);
+ok("paid membership recorded once", p1.method === "razorpay" && p1.amount === 99 && p2.id === p1.id);
+await owner();
+await db.exec(`update private.settings set value = 'off' where key = 'online_payments'`);
+await as(null);
+ok("can't review before the stay ends", /after your stay/.test(await throws(`select leave_review($1, 5, 'Great')`, [gb2.passport_code]) ?? ""));
+await owner();
+await db.exec(`update bookings set status = 'checked_out' where id = '${gb2.id}'`);
+await as(null);
+ok("bad rating refused", !!(await throws(`select leave_review($1, 9, 'x')`, [gb2.passport_code])));
+const [rv] = await q(`select * from leave_review($1, 4, 'Lovely river view')`, [gb2.passport_code]);
+await q(`select * from leave_review($1, 5, 'Even better on reflection')`, [gb2.passport_code]);
+const reviews = await q(`select rating, guest_first_name from stay_reviews where booking_id = $1`, [gb2.id]);
+ok("one review per stay, first name only", reviews.length === 1 && reviews[0].rating === 5 && reviews[0].guest_first_name === "Guest" && !!rv.id);
+const [pr] = await q(`select rating, review_count from properties where id = $1`, [rv.property_id]);
+ok("hotel rating follows reviews", Number(pr.rating) === 5 && pr.review_count === 1);
+ok("nobody writes reviews directly", !!(await throws(`insert into stay_reviews (booking_id, property_id, guest_first_name, rating) values ($1, $2, 'X', 1)`, [gb2.id, rv.property_id])));
+
+// Passport by code (0011).
+await as(null);
+const [pc] = await q(`select passport_by_code($1) p`, [gb.passport_code.toLowerCase()]);
+ok("passport opens by code without email or phone", pc.p.code === gb.passport_code && pc.p.first_name === "Guest" && !JSON.stringify(pc.p).includes("@") && !!pc.p.member_until);
+ok("unknown code gives nothing", (await q(`select passport_by_code('ZZZZZZZZ') p`))[0].p === null);
+
+// WhatsApp language (0012).
+await as(null);
+ok("browser can't change a number's language", !!(await throws(`select wa_set_lang('919999999999', 'hi')`)));
+await owner();
+await db.exec(`insert into business_whatsapp_numbers (phone, business_id) values ('919811100000', '${biz.id}')`);
+await db.exec(`set role service_role`).catch(() => {});
+await q(`select wa_set_lang('919811100000', 'hi')`);
+await q(`select wa_set_lang('919811100000', 'xx')`);
+ok("number keeps its chosen language", (await q(`select wa_vendor('919811100000') v`))[0].v.lang === "hi");
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

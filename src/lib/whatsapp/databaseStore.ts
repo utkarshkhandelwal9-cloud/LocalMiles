@@ -4,7 +4,7 @@ import type { BotCheck, BotOffer, BotStore } from "./bot";
 /** Server only: calls the wa_* database functions from supabase/migrations/0005_whatsapp.sql. */
 export async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const res = await fetch(`${process.env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+  const res = await fetch(`${process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: "POST",
     headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify(args),
@@ -63,5 +63,6 @@ export function databaseBotStore(phone: string, typed: boolean): BotStore {
       return { ok: true, title: r.title, guest: r.guest_first_name, time: new Date(r.redeemed_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) };
     },
     today: () => rpc("wa_today", { p_phone: phone }),
+    setLang: async (_vendor, lang) => void (await rpc("wa_set_lang", { p_phone: phone, p_lang: lang })),
   };
 }

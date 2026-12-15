@@ -1,4 +1,6 @@
 import type { BookingStatus } from "@/lib/types";
+import { pushBookingStatus } from "@/lib/supabase/vendorSync";
+import { getSupabaseBrowser } from "@/lib/supabase/client";
 
 const styles: Record<BookingStatus, { label: string; cls: string }> = {
   confirmed: { label: "Confirmed", cls: "bg-forest/10 text-forest" },
@@ -16,4 +18,5 @@ export function setBookingStatus(update: (fn: (s: import("@/data/seed").AppState
     const b = s.bookings.find((x) => x.code === code);
     if (b) b.status = status;
   });
+  if (getSupabaseBrowser()) void pushBookingStatus(code, status).catch(() => undefined);
 }

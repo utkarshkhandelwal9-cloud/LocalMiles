@@ -1,5 +1,8 @@
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { isLive } from "@/lib/launch";
 import { getDestination, getHotel, getPartners } from "@/lib/queries";
 import { Checkout } from "@/components/booking/Checkout";
 
@@ -11,8 +14,10 @@ type Props = {
 };
 
 export default async function BookPage({ params, searchParams }: Props) {
+  registerCatalogue(await loadDbCatalogue());
   const hotel = getHotel((await params).slug);
   if (!hotel) notFound();
+  if (!isLive(hotel.destinationSlug)) redirect(`/destinations/${hotel.destinationSlug}`);
   const sp = await searchParams;
   const destination = getDestination(hotel.destinationSlug)!;
   return (

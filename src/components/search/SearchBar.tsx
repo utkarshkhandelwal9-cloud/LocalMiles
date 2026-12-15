@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { isLive } from "@/lib/launch";
 import { useState, type FormEvent } from "react";
 import { destinations } from "@/data/destinations";
 import { defaultStayDates } from "@/lib/format";
@@ -48,8 +49,9 @@ export function SearchBar({
           <select className="field appearance-none pl-10" value={destination} onChange={(e) => setDestination(e.target.value)}>
             <option value="">All destinations</option>
             {destinations.map((d) => (
-              <option key={d.slug} value={d.slug}>
+              <option key={d.slug} value={d.slug} disabled={!isLive(d.slug)}>
                 {d.name}, {d.region}
+                {isLive(d.slug) ? "" : " (coming soon)"}
               </option>
             ))}
           </select>

@@ -5,6 +5,10 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { site } from "@/lib/site";
 import { HideOnVendor } from "@/components/layout/HideOnVendor";
 import { SupabaseSessionSync } from "@/components/auth/SupabaseSessionSync";
+import { CatalogueRegistry } from "@/components/layout/CatalogueRegistry";
+import { ServiceWorker } from "@/components/layout/ServiceWorker";
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import "./globals.css";
 
 const display = Fraunces({ subsets: ["latin"], variable: "--font-display", axes: ["opsz", "SOFT"] });
@@ -16,15 +20,20 @@ const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weigh
 export const metadata: Metadata = {
   title: { default: `${site.name} — ${site.tagline}`, template: `%s · ${site.name}` },
   description: site.description,
+  appleWebApp: { capable: true, title: "LocalMiles", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#F5F1EA" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const catalogue = await loadDbCatalogue();
+  registerCatalogue(catalogue);
   return (
     <html lang="en-IN" className={`${display.variable} ${sans.variable} ${mono.variable} ${brand.variable}`}>
       <body className="flex min-h-screen flex-col">
         <SupabaseSessionSync />
+        <CatalogueRegistry data={catalogue} />
+        <ServiceWorker />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-forest focus:px-4 focus:py-2 focus:text-paper">
           Skip to content
         </a>

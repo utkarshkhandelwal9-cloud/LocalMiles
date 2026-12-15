@@ -38,7 +38,7 @@ export default async function DestinationsPage({ searchParams }: { searchParams:
 
       <p className="mt-6 text-sm text-ink-muted" aria-live="polite">
         {list.length} {list.length === 1 ? "destination" : "destinations"}
-        {vibe ? ` for ${vibe.toLowerCase()}` : ""}
+        {vibe ? ` for ${vibe.toLowerCase()}` : ""} · live now in Rishikesh, more towns coming soon
       </p>
 
       {list.length ? (

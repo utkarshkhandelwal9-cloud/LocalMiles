@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
+import { isRealVendor, pullBusiness } from "@/lib/supabase/vendorSync";
 import { RequireAccount } from "@/components/account/RequireAccount";
 import { VendorShell, type VendorNavItem } from "@/components/vendor/VendorShell";
 import { useBusiness } from "@/components/vendor/business/useBusiness";
@@ -23,7 +24,15 @@ const nav: VendorNavItem[] = [
 ];
 
 function Frame({ children }: { children: ReactNode }) {
-  const { data } = useBusiness();
+  const { data, account } = useBusiness();
+  // Real accounts: load the latest from the database whenever the dashboard opens or the tab comes back into view.
+  useEffect(() => {
+    if (!isRealVendor(account?.id)) return;
+    const sync = () => void pullBusiness(account.id).catch(() => undefined);
+    sync();
+    window.addEventListener("focus", sync);
+    return () => window.removeEventListener("focus", sync);
+  }, [account?.id]);
   if (!data) return <p className="p-8">We couldn’t find your business data.</p>;
   return (
     <VendorShell

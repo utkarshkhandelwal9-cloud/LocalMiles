@@ -84,6 +84,8 @@ export function BookingFlow({
     }
     if (saved.ok === true) {
       saveBooking(saved.booking);
+      // Confirmation email / WhatsApp, sent by the server once its keys are set up.
+      void fetch("/api/notify/booking", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: saved.booking.code }), keepalive: true }).catch(() => undefined);
       return router.push(`/booking/confirmed?code=${saved.booking.code}`);
     }
     // Preview-only listing: keep the demo booking on this device.

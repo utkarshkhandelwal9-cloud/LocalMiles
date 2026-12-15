@@ -4,7 +4,7 @@ import { getDestination } from "@/lib/queries";
 import { offerCheck, redeemOffer, type RedeemResult } from "@/lib/redeem";
 import { getState, newId, update } from "@/lib/store";
 import { verifyPassport } from "@/lib/verify";
-import type { BotCheck, BotStore } from "./bot";
+import type { BotCheck, BotLang, BotStore } from "./bot";
 
 const digits = (phone: string) => phone.replace(/\D/g, "").slice(-10);
 const firstName = (name: string) => name.trim().split(/\s+/)[0];
@@ -14,6 +14,15 @@ export function vendorForPhone(s: AppState, phone: string) {
   return s.accounts.find((a) => a.role === "vendor" && a.track === "business" && digits(a.phone) === digits(phone) && s.businesses[a.id]);
 }
 
+const LANG_KEY = "wa.demo.lang";
+function langs(): Record<string, BotLang> {
+  try {
+    return JSON.parse(localStorage.getItem(LANG_KEY) ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
 /** Connects the bot to the same browser data the website uses, for the demo page. */
 export const localBotStore: BotStore = {
   async vendorByPhone(phone) {
@@ -21,7 +30,11 @@ export const localBotStore: BotStore = {
     const account = vendorForPhone(s, phone);
     if (!account) return null;
     const { profile } = s.businesses[account.id];
-    return { id: account.id, name: profile.name, town: getDestination(profile.destinationSlug)?.name ?? profile.destinationSlug, live: profile.status === "live" };
+    return { id: account.id, name: profile.name, town: getDestination(profile.destinationSlug)?.name ?? profile.destinationSlug, live: profile.status === "live", lang: langs()[account.id] };
+  },
+  async setLang(vendor, lang) {
+    // The demo keeps the choice per business on this device.
+    localStorage.setItem(LANG_KEY, JSON.stringify({ ...langs(), [vendor.id]: lang }));
   },
   async check(vendor, code): Promise<BotCheck> {
     const s = getState();

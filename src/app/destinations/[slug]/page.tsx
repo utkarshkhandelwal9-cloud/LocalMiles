@@ -1,3 +1,5 @@
+import { loadDbCatalogue } from "@/lib/catalogue";
+import { registerCatalogue } from "@/lib/queries";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -12,6 +14,8 @@ import { Breadcrumbs } from "@/components/ui/Breadcrumbs";
 import { Photo } from "@/components/ui/Photo";
 import { Tag } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
+import { ButtonLink } from "@/components/ui/Button";
+import { isLive } from "@/lib/launch";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,13 +24,16 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  registerCatalogue(await loadDbCatalogue());
   const d = getDestination((await params).slug);
   return d ? { title: `${d.name}, ${d.region}`, description: d.description } : {};
 }
 
 export default async function DestinationPage({ params }: Props) {
+  registerCatalogue(await loadDbCatalogue());
   const destination = getDestination((await params).slug);
   if (!destination) notFound();
+  if (!isLive(destination.slug)) return <ComingSoon destination={destination} />;
   const stays = getHotelsByDestination(destination.slug);
   const perks = getPartners({ destination: destination.slug });
 
@@ -138,6 +145,44 @@ export default async function DestinationPage({ params }: Props) {
             {perks.map((p) => (
               <OfferCard key={p.slug} partner={p} showDestination={false} />
             ))}
+          </div>
+        </section>
+      </div>
+    </>
+  );
+}
+
+/** A town we haven't opened yet: black-and-white, no stays or perks to book. */
+function ComingSoon({ destination }: { destination: NonNullable<ReturnType<typeof getDestination>> }) {
+  return (
+    <>
+      <section className="relative h-[62vh] min-h-[440px] max-h-[680px] overflow-hidden bg-ink">
+        <Photo src={destination.heroImage} alt={`${destination.name}, ${destination.region}`} priority className="grayscale" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,10,10,0.85),rgba(10,10,10,0.2)_60%)]" />
+        <div className="container relative flex h-full flex-col justify-end pb-10 text-paper md:pb-14">
+          <p className="mb-4 w-fit rounded-full bg-paper px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-ink">Coming soon</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-paper/80">{destination.region}</p>
+          <h1 className="mt-2 font-display text-5xl leading-none md:text-7xl">{destination.name}</h1>
+          <p className="mt-3 text-lg text-paper/90 md:text-xl">{destination.tagline}</p>
+        </div>
+      </section>
+
+      <div className="container">
+        <div className="pt-6">
+          <Breadcrumbs items={[{ href: "/", label: "Home" }, { href: "/destinations", label: "Destinations" }, { label: destination.name }]} />
+        </div>
+        <section className="mt-10 max-w-3xl">
+          <p className="font-display text-2xl leading-relaxed md:text-[1.75rem]">{destination.description}</p>
+          <p className="mt-6 text-lg text-ink-muted">
+            We’re signing up hotels and local partners in {destination.name} now. Bookings and Digital Passport perks open here soon. Until then, LocalMiles is live in Rishikesh.
+          </p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink href="/destinations/rishikesh" size="lg">
+              Explore Rishikesh
+            </ButtonLink>
+            <ButtonLink href="/signup/vendor" variant="outline" size="lg">
+              Run a hotel or shop in {destination.name}? Join early
+            </ButtonLink>
           </div>
         </section>
       </div>

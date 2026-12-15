@@ -5,7 +5,7 @@ import { databaseBotStore, rpc } from "@/lib/whatsapp/databaseStore";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const required = ["WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY"] as const;
+const required = ["WHATSAPP_APP_SECRET", "WHATSAPP_VERIFY_TOKEN", "WHATSAPP_PHONE_NUMBER_ID", "WHATSAPP_ACCESS_TOKEN", "SUPABASE_SERVICE_ROLE_KEY"] as const;
 const configured = () => required.every((k) => process.env[k]);
 
 const hiddenNumber: BotReply = { type: "text", body: "WhatsApp is hiding your phone number, so I can’t tell which shop you are. Please ask our team to message this number first, then try again." };

@@ -3,6 +3,7 @@
 import { useSession } from "@/lib/auth";
 import { update } from "@/lib/store";
 import type { BusinessVendorData, OfferKind } from "@/lib/types";
+import { schedulePush } from "@/lib/supabase/vendorSync";
 
 export function useBusiness() {
   const { account, state } = useSession();
@@ -14,6 +15,7 @@ export function updateBusiness(vendorId: string, mutate: (d: BusinessVendorData)
     const d = s.businesses[vendorId];
     if (d) mutate(d);
   });
+  schedulePush("business", vendorId);
 }
 
 export const offerKindLabel: Record<OfferKind, string> = {
