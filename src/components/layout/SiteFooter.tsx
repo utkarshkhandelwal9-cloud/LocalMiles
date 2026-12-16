@@ -35,7 +35,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-paper/10">
         <div className="container flex flex-col gap-2 py-6 text-xs text-paper/60 md:flex-row md:justify-between">
-          <p>© {new Date().getFullYear()} {site.name}. Prototype with sample data. No real bookings are made.</p>
+          <p>© {new Date().getFullYear()} {site.name}. Now live in Rishikesh. Some listings are samples while we sign up local partners.</p>
           <p>Photography via Unsplash.</p>
         </div>
       </div>
