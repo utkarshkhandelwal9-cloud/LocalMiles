@@ -158,7 +158,7 @@ export default async function DestinationPage({ params }: Props) {
 
         {guides.length > 0 && (
           <section className="mt-20" aria-labelledby="guides">
-            <SectionHeading eyebrow="Travel guides" title={<span id="guides">Plan your {destination.name} trip</span>} link={{ href: "/blog", label: "All guides" }} />
+            <SectionHeading eyebrow="From the blog" title={<span id="guides">Plan your {destination.name} trip</span>} link={{ href: "/blog", label: "Read the blog" }} />
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {guides.map((g) => (
                 <li key={g.slug}>

@@ -6,7 +6,7 @@ import { photo } from "@/data/photos";
 import { formatDate } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "Travel guides",
+  title: "Blog: travel guides to Rishikesh and beyond",
   description: "Local guides to Rishikesh and beyond: things to do, rafting, where to stay and the best time to visit, from the LocalMiles team.",
   alternates: { canonical: "/blog" },
 };
@@ -16,7 +16,7 @@ export default function BlogIndex() {
   return (
     <div className="container pt-12 md:pt-16">
       <header className="max-w-2xl">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-clay">Travel guides</p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-clay">LocalMiles blog</p>
         <h1 className="font-display text-4xl leading-tight md:text-5xl">Explore like a local</h1>
         <p className="mt-4 text-lg text-ink-soft">Honest, practical guides to the towns we work in, starting with Rishikesh.</p>
       </header>

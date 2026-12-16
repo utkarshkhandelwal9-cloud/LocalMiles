@@ -92,7 +92,7 @@ export default async function PostPage({ params }: Props) {
     <article className="container pt-8 md:pt-12">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-3xl">
-        <Breadcrumbs items={[{ href: "/blog", label: "Travel guides" }, { label: p.tags[0] }]} />
+        <Breadcrumbs items={[{ href: "/blog", label: "Blog" }, { label: p.tags[0] }]} />
         <h1 className="mt-6 font-display text-4xl leading-tight md:text-5xl">{p.title}</h1>
         <p className="mt-4 text-lg text-ink-soft">{p.description}</p>
         <p className="mt-4 text-sm text-ink-muted">
@@ -110,7 +110,7 @@ export default async function PostPage({ params }: Props) {
 
       {related.length > 0 && (
         <aside className="mx-auto mt-16 max-w-5xl border-t border-ink/10 pt-10" aria-labelledby="more-guides">
-          <h2 id="more-guides" className="font-display text-2xl">More guides</h2>
+          <h2 id="more-guides" className="font-display text-2xl">More from the blog</h2>
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
             {related.map((r) => (
               <li key={r.slug}>
