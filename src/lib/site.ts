@@ -14,5 +14,6 @@ export const nav = [
   { href: "/offers", label: "Local perks" },
   { href: "/plan", label: "Plan a trip" },
   { href: "/nearby", label: "Nearby" },
+  { href: "/blog", label: "Guides" },
   { href: "/passport", label: "My Passport" },
 ] as const;

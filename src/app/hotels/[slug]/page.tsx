@@ -31,7 +31,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   registerCatalogue(await loadDbCatalogue());
   const h = getHotel((await params).slug);
-  return h ? { title: h.name, description: h.summary } : {};
+  if (!h) return {};
+  return {
+    title: `${h.name}, ${h.area}: book with zero commission`,
+    description: h.summary,
+    alternates: { canonical: `/hotels/${h.slug}` },
+    openGraph: { images: h.images[0] ? [{ url: h.images[0], alt: h.name }] : undefined },
+  };
 }
 
 export default async function HotelPage({ params, searchParams }: Props) {

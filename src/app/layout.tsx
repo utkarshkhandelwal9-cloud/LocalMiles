@@ -8,6 +8,8 @@ import { SupabaseSessionSync } from "@/components/auth/SupabaseSessionSync";
 import { CatalogueRegistry } from "@/components/layout/CatalogueRegistry";
 import { ServiceWorker } from "@/components/layout/ServiceWorker";
 import { loadDbCatalogue } from "@/lib/catalogue";
+import { SITE_URL } from "@/lib/seo";
+import { photo } from "@/data/photos";
 import { registerCatalogue } from "@/lib/queries";
 import "./globals.css";
 
@@ -18,6 +20,11 @@ const brand = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-brand"
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", weight: ["500", "700"] });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  openGraph: { type: "website", siteName: site.name, locale: "en_IN", images: [{ url: photo("bridgeWalk", 1200), alt: "Walking across the Ganga in Rishikesh" }] },
+  twitter: { card: "summary_large_image" },
+  // Set GOOGLE_SITE_VERIFICATION in Vercel to prove ownership in Google Search Console.
+  verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,
   title: { default: `${site.name} — ${site.tagline}`, template: `%s · ${site.name}` },
   description: site.description,
   appleWebApp: { capable: true, title: "LocalMiles", statusBarStyle: "default" },

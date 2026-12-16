@@ -19,6 +19,7 @@ export function SiteFooter() {
           { href: "/destinations", label: "All destinations" },
           { href: "/hotels", label: "Find a hotel" },
           { href: "/offers", label: "Local perks" },
+          { href: "/blog", label: "Travel guides" },
         ]} />
         <FooterCol title="Destinations" links={destinations.map((d) => ({ href: `/destinations/${d.slug}`, label: d.name }))} />
         <FooterCol title="Your trips" links={[

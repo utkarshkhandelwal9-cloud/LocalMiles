@@ -16,6 +16,7 @@ import { Tag } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { ButtonLink } from "@/components/ui/Button";
 import { isLive } from "@/lib/launch";
+import { posts } from "@/data/blog";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,7 +27,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   registerCatalogue(await loadDbCatalogue());
   const d = getDestination((await params).slug);
-  return d ? { title: `${d.name}, ${d.region}`, description: d.description } : {};
+  if (!d) return {};
+  return {
+    title: isLive(d.slug) ? `${d.name} hotels, things to do and local perks` : `${d.name}, ${d.region} (coming soon)`,
+    description: d.description,
+    alternates: { canonical: `/destinations/${d.slug}` },
+    openGraph: { images: [{ url: d.heroImage, alt: d.name }] },
+  };
 }
 
 export default async function DestinationPage({ params }: Props) {
@@ -34,6 +41,7 @@ export default async function DestinationPage({ params }: Props) {
   const destination = getDestination((await params).slug);
   if (!destination) notFound();
   if (!isLive(destination.slug)) return <ComingSoon destination={destination} />;
+  const guides = posts.filter((g) => g.destinationSlug === destination.slug);
   const stays = getHotelsByDestination(destination.slug);
   const perks = getPartners({ destination: destination.slug });
 
@@ -147,6 +155,22 @@ export default async function DestinationPage({ params }: Props) {
             ))}
           </div>
         </section>
+
+        {guides.length > 0 && (
+          <section className="mt-20" aria-labelledby="guides">
+            <SectionHeading eyebrow="Travel guides" title={<span id="guides">Plan your {destination.name} trip</span>} link={{ href: "/blog", label: "All guides" }} />
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {guides.map((g) => (
+                <li key={g.slug}>
+                  <Link href={`/blog/${g.slug}`} className="block h-full rounded-2xl border border-ink/10 bg-white p-5 hover:border-ink/25">
+                    <p className="font-medium leading-snug">{g.title}</p>
+                    <p className="mt-2 line-clamp-2 text-sm text-ink-muted">{g.description}</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </>
   );

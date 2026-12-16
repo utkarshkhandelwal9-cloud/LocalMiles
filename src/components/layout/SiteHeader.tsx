@@ -65,12 +65,12 @@ export function SiteHeader() {
       <div className="container flex h-16 items-center justify-between gap-6">
         <BrandMark />
 
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
           {nav.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className={`rounded-full px-4 py-2 text-[15px] transition-colors ${
+              className={`whitespace-nowrap rounded-full px-3 py-2 text-[15px] transition-colors 2xl:px-4 ${
                 isActive(item.href) ? "bg-ink/5 font-semibold text-ink" : "text-ink-soft hover:text-ink"
               }`}
             >
@@ -86,7 +86,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <AccountLink />
           <Link href="/hotels" className={buttonClass("primary", "sm")}>
             Book a stay
@@ -95,7 +95,7 @@ export function SiteHeader() {
 
         <button
           type="button"
-          className="-mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-ink/5 lg:hidden"
+          className="-mr-2 inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-ink/5 xl:hidden"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           aria-controls="mobile-menu"
@@ -106,7 +106,7 @@ export function SiteHeader() {
       </div>
 
       {open && (
-        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto bg-paper lg:hidden">
+        <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto bg-paper xl:hidden">
           <nav aria-label="Mobile" className="container flex flex-col py-6">
             {nav.map((item) => (
               <Link

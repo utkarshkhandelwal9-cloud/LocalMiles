@@ -1,6 +1,7 @@
 import { loadDbCatalogue } from "@/lib/catalogue";
 import { registerCatalogue } from "@/lib/queries";
 import Link from "next/link";
+import type { Metadata } from "next";
 import { destinations, vibes } from "@/data/destinations";
 import { photo } from "@/data/photos";
 import { sampleBooking } from "@/data/sample";
@@ -17,6 +18,8 @@ import { Photo } from "@/components/ui/Photo";
 import { Icon } from "@/components/ui/Icon";
 
 const featuredPerkSlugs = ["ganga-rapids-adventures", "tapovan-bean-house", "vjs-cafe", "laxman-jhula-crafts"];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   registerCatalogue(await loadDbCatalogue());
