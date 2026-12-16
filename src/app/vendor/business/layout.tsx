@@ -9,6 +9,7 @@ import { useBusiness } from "@/components/vendor/business/useBusiness";
 const nav: VendorNavItem[] = [
   { href: "/vendor/business", label: "Overview", icon: "grid" },
   { href: "/vendor/business/verify", label: "Verify passport", icon: "scan" },
+  { href: "/vendor/business/whatsapp", label: "WhatsApp", icon: "chat" },
   { href: "/vendor/business/offers", label: "Offers", icon: "tag" },
   { href: "/vendor/business/limits", label: "Validity & limits", icon: "clock" },
   { href: "/vendor/business/insights", label: "Insights", icon: "layers" },

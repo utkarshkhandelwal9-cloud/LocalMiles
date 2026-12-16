@@ -6,7 +6,6 @@
  * carries the passport and offer it is about, and each tap is checked again from scratch.
  */
 
-import { site } from "../site";
 
 export type BotLang = "en" | "hi";
 
@@ -93,20 +92,20 @@ export const reasonIn = (lang: BotLang, reason = "") => (lang === "hi" ? hiReaso
 
 const T = {
   en: {
-    help: (name: string) => `Namaste, *${name}* 👋\n\nSend me a guest’s 8-character passport code and I’ll show the offers they can use.\n\nExample: K7QM 4XPA`,
+    help: (name: string) => `Woof! 🐾 Namaste, *${name}*. Miles here.\n\nSend me a guest’s 8-character passport code and I’ll sniff out the offers they can use today.\n\nExample: K7QM 4XPA`,
     todayBtn: "Today’s redemptions",
     langBtn: "हिंदी में",
-    langSet: "Okay, I’ll reply in English.",
-    tooMany: "Too many codes checked in a short time. Please wait 10 minutes and try again.",
-    notFound: (c: string) => `❌ No passport with the code *${c}*.\n\nCheck each character with the guest and send it again.`,
-    cancelled: (c: string) => `❌ Passport *${c}* was deactivated because the booking was cancelled.`,
-    locked: (c: string) => `🔒 Passport *${c}* isn’t unlocked yet.\n\nThe guest can unlock it on the LocalMiles site in a minute (₹99 covers every trip for a year), then send the code again.`,
-    wrongTown: (town: string) => `❌ This passport is for a stay in another town. Only guests staying in ${town} can use offers here.`,
-    notStarted: (d: string) => `⏳ This guest’s stay hasn’t started. The passport works from *${d}*.`,
-    ended: (d: string) => `❌ This passport expired on *${d}*.`,
-    valid: (c: string, guest: string, n: number, until: string) => `✅ *Valid passport* ${c}\n${guest} · ${n} ${n === 1 ? "guest" : "guests"} · until ${until}`,
-    notAvailable: "Not available:",
-    noOffers: "There are no offers to redeem right now.",
+    langSet: "Got it, English from here on. 🐾",
+    tooMany: "🐾 Whoa, that’s a lot of codes in a short time. Let me catch my breath: try again in 10 minutes.",
+    notFound: (c: string) => `🐾 I sniffed everywhere, but there’s no passport with the code *${c}*.\n\nCheck each letter and number with the guest, then send it again.`,
+    cancelled: (c: string) => `❌ Passport *${c}* is switched off because the booking was cancelled. No perks on this one, sorry.`,
+    locked: (c: string) => `🔒 Passport *${c}* isn’t unlocked yet.\n\nThe guest can unlock it on localmiles.in in a minute (₹99 covers every trip for a year). Then send me the code again.`,
+    wrongTown: (town: string) => `🐾 This passport is for a stay in another town. Only guests staying in ${town} can use offers here.`,
+    notStarted: (d: string) => `⏳ Not yet! This guest’s stay starts later. Their passport works from *${d}*.`,
+    ended: (d: string) => `❌ This passport expired on *${d}*. Hope they had a lovely trip!`,
+    valid: (c: string, guest: string, n: number, until: string) => `✅ *Good to go!* ${c}\n${guest} · ${n} ${n === 1 ? "guest" : "guests"} · until ${until}`,
+    notAvailable: "Not available right now:",
+    noOffers: "No offers to redeem right now. 🐾",
     which: "Which offer is the guest using?",
     choose: "Choose offer",
     more: "More offers",
@@ -115,31 +114,38 @@ const T = {
     confirm: (title: string, guest: string) => `Redeem *${title}* for ${guest}?`,
     redeemBtn: "Redeem",
     backBtn: "Back to offers",
-    notLinked: (brand: string) => `This number isn’t linked to a ${brand} partner.\n\nAre you a traveller? Show your passport at the counter and the shop will redeem your perk.\n\nDo you run a business? Sign up on our website, then ask us to link this number.`,
-    inReview: (name: string) => `*${name}* is still being reviewed. You can redeem passports here once it’s approved.`,
-    already: (c: string) => `✅ Already redeemed a moment ago for ${c}. It was counted once, so you can give the guest their perk.`,
-    notRedeemed: (why: string) => `❌ Not redeemed: ${why}.`,
-    redeemed: (title: string, guest: string, c: string, time: string) => `🎉 *Redeemed*\n${title}\n${guest} · ${c} · ${time}\n\nGive the guest their perk. It now shows as used on their passport.`,
+    inReview: (name: string) => `🐾 Our team is still checking *${name}*. As soon as it’s approved, you can redeem passports right here.`,
+    already: (c: string) => `✅ Already done! This was redeemed a moment ago for ${c} and counted once. Go ahead and give the guest their perk.`,
+    notRedeemed: (why: string) => `❌ Couldn’t redeem: ${why}.`,
+    redeemed: (title: string, guest: string, c: string, time: string) => `🎉 *Redeemed!* Tail wagging.\n${title}\n${guest} · ${c} · ${time}\n\nGive the guest their perk. It now shows as used on their passport.`,
     anotherBtn: "Add another offer",
-    badCode: "That doesn’t look like a passport code. Codes are 8 letters and numbers, like K7QM 4XPA. Ask the guest to show it again.",
-    noneToday: "No redemptions yet today. Send a passport code to start.",
-    todayHead: (n: number) => `*Today: ${n} ${n === 1 ? "redemption" : "redemptions"}*`,
+    badCode: "🐾 Hmm, that doesn’t smell like a passport code. Codes have 8 letters and numbers, like K7QM 4XPA. Ask the guest to show it again.",
+    noneToday: "No redemptions yet today. Send me a passport code to get started. 🐾",
+    todayHead: (n: number) => `*Today: ${n} ${n === 1 ? "redemption" : "redemptions"}* 🐾`,
+    // For numbers that aren't linked to a shop: travellers, curious people, new businesses.
+    menu: "Namaste! 🐾 I’m Miles, a Rishikesh street dog who knows every chai stall, café and rafting camp in town.\n\nLocalMiles helps you travel like a local: book stays straight with the hotel, then use your Digital Passport for perks at local spots.\n\nHow can I help?",
+    tripBtn: "I’m travelling",
+    bizBtn: "I run a business",
+    talkBtn: "Talk to us",
+    trip: (url: string) => `Lovely! 🐾 Here’s how it works:\n\n1. Book your stay on LocalMiles.\n2. Once the hotel confirms, unlock your Digital Passport (₹99 covers every trip for a year).\n3. Show your passport code at partner cafés, shops and tours to get your perks.\n\nWe’re live in Rishikesh, with more towns coming soon.\n\n👉 ${url}`,
+    biz: (url: string) => `Woof, welcome! 🐾 Cafés, shops, tours and stays can all join LocalMiles. Hotels pay zero commission.\n\n1. Sign up: ${url}\n2. Our team checks and approves your listing.\n3. We link your WhatsApp number, and you can redeem guests’ passports right here, no login needed.`,
+    talk: (email: string) => `Happy to help! 😊Write to our team at ${email} and a human (not a pet) will get back to you.`,
   },
   hi: {
-    help: (name: string) => `नमस्ते, *${name}* 👋\n\nमेहमान का 8 अक्षरों वाला पासपोर्ट कोड भेजिए। मैं बताऊँगा कि वे कौन-से ऑफ़र ले सकते हैं।\n\nउदाहरण: K7QM 4XPA`,
+    help: (name: string) => `भौं! 🐾 नमस्ते, *${name}*। मैं माइल्स हूँ।\n\nमेहमान का 8 अक्षरों वाला पासपोर्ट कोड भेजिए, मैं सूँघकर बता दूँगा कि आज वे कौन-से ऑफ़र ले सकते हैं।\n\nउदाहरण: K7QM 4XPA`,
     todayBtn: "आज के रिडीम",
     langBtn: "English",
-    langSet: "ठीक है, अब मैं हिंदी में जवाब दूँगा।",
-    tooMany: "थोड़ी देर में बहुत सारे कोड जाँचे गए। कृपया 10 मिनट रुककर फिर कोशिश करें।",
-    notFound: (c: string) => `❌ *${c}* कोड वाला कोई पासपोर्ट नहीं मिला।\n\nमेहमान के साथ हर अक्षर मिलाकर दोबारा भेजिए।`,
-    cancelled: (c: string) => `❌ पासपोर्ट *${c}* बंद है, क्योंकि बुकिंग रद्द हो गई थी।`,
-    locked: (c: string) => `🔒 पासपोर्ट *${c}* अभी अनलॉक नहीं हुआ है।\n\nमेहमान LocalMiles साइट पर एक मिनट में इसे अनलॉक कर सकते हैं (₹99 में साल भर की सभी यात्राएँ)। फिर कोड दोबारा भेजिए।`,
-    wrongTown: (town: string) => `❌ यह पासपोर्ट किसी दूसरे शहर में ठहरने का है। यहाँ सिर्फ़ ${town} में ठहरे मेहमान ऑफ़र ले सकते हैं।`,
-    notStarted: (d: string) => `⏳ मेहमान का ठहराव अभी शुरू नहीं हुआ। पासपोर्ट *${d}* से चलेगा।`,
-    ended: (d: string) => `❌ यह पासपोर्ट *${d}* को ख़त्म हो गया।`,
-    valid: (c: string, guest: string, n: number, until: string) => `✅ *पासपोर्ट सही है* ${c}\n${guest} · ${n} मेहमान · ${until} तक`,
+    langSet: "ठीक है, अब से हिंदी में बात करेंगे। 🐾",
+    tooMany: "🐾 अरे, थोड़ी देर में बहुत सारे कोड आ गए। ज़रा साँस लेने दीजिए: 10 मिनट बाद फिर कोशिश करें।",
+    notFound: (c: string) => `🐾 मैंने हर जगह सूँघा, पर *${c}* कोड वाला कोई पासपोर्ट नहीं मिला।\n\nमेहमान के साथ हर अक्षर और अंक मिलाकर दोबारा भेजिए।`,
+    cancelled: (c: string) => `❌ पासपोर्ट *${c}* बंद है, क्योंकि बुकिंग रद्द हो गई थी। इस पर कोई ऑफ़र नहीं मिलेगा।`,
+    locked: (c: string) => `🔒 पासपोर्ट *${c}* अभी अनलॉक नहीं हुआ है।\n\nमेहमान localmiles.in पर एक मिनट में इसे अनलॉक कर सकते हैं (₹99 में साल भर की सभी यात्राएँ)। फिर मुझे कोड दोबारा भेजिए।`,
+    wrongTown: (town: string) => `🐾 यह पासपोर्ट किसी दूसरे शहर में ठहरने का है। यहाँ सिर्फ़ ${town} में ठहरे मेहमान ऑफ़र ले सकते हैं।`,
+    notStarted: (d: string) => `⏳ अभी नहीं! मेहमान का ठहराव बाद में शुरू होगा। पासपोर्ट *${d}* से चलेगा।`,
+    ended: (d: string) => `❌ यह पासपोर्ट *${d}* को ख़त्म हो गया। उम्मीद है उनकी यात्रा शानदार रही!`,
+    valid: (c: string, guest: string, n: number, until: string) => `✅ *सब ठीक है!* ${c}\n${guest} · ${n} मेहमान · ${until} तक`,
     notAvailable: "अभी नहीं मिल सकते:",
-    noOffers: "अभी रिडीम करने के लिए कोई ऑफ़र नहीं है।",
+    noOffers: "अभी रिडीम करने के लिए कोई ऑफ़र नहीं है। 🐾",
     which: "मेहमान कौन-सा ऑफ़र ले रहे हैं?",
     choose: "ऑफ़र चुनें",
     more: "और ऑफ़र",
@@ -148,18 +154,62 @@ const T = {
     confirm: (title: string, guest: string) => `${guest} के लिए *${title}* रिडीम करें?`,
     redeemBtn: "रिडीम करें",
     backBtn: "ऑफ़र पर लौटें",
-    notLinked: (brand: string) => `यह नंबर किसी ${brand} पार्टनर से जुड़ा नहीं है।\n\nक्या आप यात्री हैं? काउंटर पर अपना पासपोर्ट दिखाइए, दुकान आपका ऑफ़र रिडीम कर देगी।\n\nक्या आपका कोई बिज़नेस है? हमारी वेबसाइट पर साइन अप करें, फिर हमसे यह नंबर जोड़ने को कहें।`,
-    inReview: (name: string) => `*${name}* की जाँच अभी चल रही है। मंज़ूरी मिलते ही आप यहाँ पासपोर्ट रिडीम कर पाएँगे।`,
-    already: (c: string) => `✅ ${c} के लिए यह अभी-अभी रिडीम हो चुका है। इसे एक ही बार गिना गया है, आप मेहमान को ऑफ़र दे सकते हैं।`,
+    inReview: (name: string) => `🐾 हमारी टीम अभी *${name}* की जाँच कर रही है। मंज़ूरी मिलते ही आप यहीं पासपोर्ट रिडीम कर पाएँगे।`,
+    already: (c: string) => `✅ हो चुका है! ${c} के लिए यह अभी-अभी रिडीम हुआ और एक ही बार गिना गया। मेहमान को उनका ऑफ़र दे दीजिए।`,
     notRedeemed: (why: string) => `❌ रिडीम नहीं हुआ: ${why}।`,
-    redeemed: (title: string, guest: string, c: string, time: string) => `🎉 *रिडीम हो गया*\n${title}\n${guest} · ${c} · ${time}\n\nमेहमान को उनका ऑफ़र दीजिए। उनके पासपोर्ट पर यह अब इस्तेमाल हुआ दिखेगा।`,
+    redeemed: (title: string, guest: string, c: string, time: string) => `🎉 *रिडीम हो गया!* पूँछ हिल रही है।\n${title}\n${guest} · ${c} · ${time}\n\nमेहमान को उनका ऑफ़र दीजिए। उनके पासपोर्ट पर यह अब इस्तेमाल हुआ दिखेगा।`,
     anotherBtn: "एक और ऑफ़र",
-    badCode: "यह पासपोर्ट कोड नहीं लगता। कोड में 8 अक्षर और अंक होते हैं, जैसे K7QM 4XPA। मेहमान से दोबारा दिखाने को कहिए।",
-    noneToday: "आज अभी तक कुछ रिडीम नहीं हुआ। शुरू करने के लिए पासपोर्ट कोड भेजिए।",
-    todayHead: (n: number) => `*आज: ${n} रिडीम*`,
+    badCode: "🐾 हम्म, यह पासपोर्ट कोड नहीं लगता। कोड में 8 अक्षर और अंक होते हैं, जैसे K7QM 4XPA। मेहमान से दोबारा दिखाने को कहिए।",
+    noneToday: "आज अभी तक कुछ रिडीम नहीं हुआ। शुरू करने के लिए पासपोर्ट कोड भेजिए। 🐾",
+    todayHead: (n: number) => `*आज: ${n} रिडीम* 🐾`,
+    menu: "नमस्ते! 🐾 मैं माइल्स हूँ, ऋषिकेश का गली वाला कुत्ता। शहर की हर चाय की टपरी, कैफ़े और राफ़्टिंग कैंप मुझे पता है।\n\nLocalMiles से आप लोकल की तरह घूमते हैं: होटल सीधे बुक कीजिए, फिर अपने डिजिटल पासपोर्ट से लोकल जगहों पर ऑफ़र पाइए।\n\nबताइए, मैं क्या मदद करूँ?",
+    tripBtn: "मैं यात्री हूँ",
+    bizBtn: "मेरा बिज़नेस है",
+    talkBtn: "हमसे बात करें",
+    trip: (url: string) => `बढ़िया! 🐾 ऐसे काम करता है:\n\n1. LocalMiles पर अपना ठहराव बुक कीजिए।\n2. होटल के कन्फ़र्म करते ही अपना डिजिटल पासपोर्ट अनलॉक कीजिए (₹99 में साल भर की सभी यात्राएँ)।\n3. पार्टनर कैफ़े, दुकानों और टूर पर अपना पासपोर्ट कोड दिखाकर ऑफ़र पाइए।\n\nअभी हम ऋषिकेश में हैं, और शहर जल्द आ रहे हैं।\n\n👉 ${url}`,
+    biz: (url: string) => `भौं, स्वागत है! 🐾 कैफ़े, दुकानें, टूर और होटल, सब LocalMiles से जुड़ सकते हैं। होटलों से कोई कमीशन नहीं।\n\n1. साइन अप करें: ${url}\n2. हमारी टीम आपकी लिस्टिंग जाँचकर मंज़ूर करेगी।\n3. हम आपका WhatsApp नंबर जोड़ देंगे, फिर आप यहीं बिना लॉगिन मेहमानों के पासपोर्ट रिडीम कर पाएँगे।`,
+    talk: (email: string) => `ज़रूर! 😊 हमारी टीम को ${email} पर लिखिए, कोई इंसान (पालतू नहीं) आपको जवाब देगा।`,
   },
 };
 const t = (vendor: BotVendor) => T[vendor.lang ?? "en"];
+
+/** The public address and, if set, the team's email for "Talk to us". */
+const SITE = "https://localmiles.in";
+const SUPPORT_EMAIL = process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "";
+
+/**
+ * Numbers not linked to a shop: travellers, curious people and businesses thinking of joining.
+ * First they pick a language, then a short menu. The bot keeps no memory, so every button carries the language.
+ */
+function visitor(input: BotInput): BotReply {
+  const typed = "text" in input ? input.text : "";
+  const lang: BotLang | null =
+    "tap" in input ? (input.tap.startsWith("guest:hi") ? "hi" : input.tap.startsWith("guest:en") ? "en" : null) : /^\s*(hindi|हिंदी|हिन्दी)\s*$/i.test(typed) ? "hi" : /^\s*english\s*$/i.test(typed) ? "en" : null;
+  if (!lang)
+    return {
+      type: "buttons",
+      body: "Woof! 🐾 I’m Miles from LocalMiles.\nभौं! 🐾 मैं LocalMiles का माइल्स हूँ।\n\nEnglish or Hindi?\nअंग्रेज़ी या हिंदी?",
+      buttons: [
+        { id: "guest:en", title: "English" },
+        { id: "guest:hi", title: "हिंदी" },
+      ],
+    };
+  const m = T[lang];
+  const pick = "tap" in input ? input.tap.split(":")[2] : undefined;
+  const back = { id: `guest:${lang}`, title: lang === "hi" ? "मेन्यू" : "Menu" };
+  if (pick === "trip") return { type: "buttons", body: m.trip(SITE), buttons: [back] };
+  if (pick === "biz") return { type: "buttons", body: m.biz(`${SITE}/signup/vendor`), buttons: [back] };
+  if (pick === "talk" && SUPPORT_EMAIL) return { type: "buttons", body: m.talk(SUPPORT_EMAIL), buttons: [back] };
+  return {
+    type: "buttons",
+    body: m.menu,
+    buttons: [
+      { id: `guest:${lang}:trip`, title: m.tripBtn },
+      { id: `guest:${lang}:biz`, title: m.bizBtn },
+      ...(SUPPORT_EMAIL ? [{ id: `guest:${lang}:talk`, title: m.talkBtn }] : []),
+    ],
+  };
+}
 
 const help = (vendor: BotVendor): BotReply => ({
   type: "buttons",
@@ -226,8 +276,7 @@ async function confirmOffer(vendor: BotVendor, code: string, offerId: string, st
 
 export async function handleMessage(phone: string, input: BotInput, store: BotStore): Promise<BotReply[]> {
   const vendor = await store.vendorByPhone(phone);
-  // Unknown numbers get both languages, since we can't know their choice yet.
-  if (!vendor) return [text(`${T.en.notLinked(site.name)}\n\n—\n\n${T.hi.notLinked(site.name)}`)];
+  if (!vendor) return [visitor(input)];
   const m = t(vendor);
   if (!vendor.live) return [text(m.inReview(vendor.name))];
 
