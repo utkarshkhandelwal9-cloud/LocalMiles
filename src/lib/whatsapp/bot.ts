@@ -98,7 +98,7 @@ export const reasonIn = (lang: BotLang, reason = "") => (lang === "hi" ? hiReaso
 
 const T = {
   en: {
-    help: (name: string) => `Woof! 🐾 Namaste, *${name}*. Miles here.\n\nSend me a guest’s 8-character passport code and I’ll sniff out the offers they can use today.\n\nExample: K7QM 4XPA`,
+    help: (name: string) => `Hello Buddy! 🐾 Miles here, at your service, *${name}*.\n\nSend me a guest’s 8-character passport code and I’ll sniff out the offers they can use today.\n\nExample: K7QM 4XPA`,
     todayBtn: "Today’s redemptions",
     langBtn: "हिंदी में",
     langSet: "Got it, English from here on. 🐾",
@@ -138,11 +138,11 @@ const T = {
     bizBtn: "I run a business",
     talkBtn: "Talk to us",
     trip: (url: string) => `Lovely! 🐾 Here’s how it works:\n\n1. Book your stay on LocalMiles.\n2. Once the hotel confirms, unlock your Digital Passport (₹99 covers every trip for a year).\n3. Show your passport code at partner cafés, shops and tours to get your perks.\n\nWe’re live in Rishikesh, with more towns coming soon.\n\n👉 ${url}`,
-    biz: (url: string) => `Woof, welcome! 🐾 Cafés, shops, tours and stays can all join LocalMiles. Hotels pay zero commission.\n\n1. Sign up: ${url}\n2. Our team checks and approves your listing.\n3. We link your WhatsApp number, and you can redeem guests’ passports right here, no login needed.`,
+    biz: (url: string) => `Hello Buddy, welcome! 🐾 Cafés, shops, tours and stays can all join LocalMiles. Hotels pay zero commission.\n\n1. Sign up: ${url}\n2. Our team checks and approves your listing.\n3. We link your WhatsApp number, and you can redeem guests’ passports right here, no login needed.`,
     talk: (email: string) => `Happy to help! 😊Write to our team at ${email} and a human (not a pet) will get back to you.`,
   },
   hi: {
-    help: (name: string) => `भौं! 🐾 नमस्ते, *${name}*। मैं माइल्स हूँ।\n\nमेहमान का 8 अक्षरों वाला पासपोर्ट कोड भेजिए, मैं सूँघकर बता दूँगा कि आज वे कौन-से ऑफ़र ले सकते हैं।\n\nउदाहरण: K7QM 4XPA`,
+    help: (name: string) => `हैलो बडी! 🐾 *${name}*, मैं माइल्स, आपकी सेवा में।\n\nमेहमान का 8 अक्षरों वाला पासपोर्ट कोड भेजिए, मैं सूँघकर बता दूँगा कि आज वे कौन-से ऑफ़र ले सकते हैं।\n\nउदाहरण: K7QM 4XPA`,
     todayBtn: "आज के रिडीम",
     langBtn: "English",
     langSet: "ठीक है, अब से हिंदी में बात करेंगे। 🐾",
@@ -181,7 +181,7 @@ const T = {
     bizBtn: "मेरा बिज़नेस है",
     talkBtn: "हमसे बात करें",
     trip: (url: string) => `बढ़िया! 🐾 ऐसे काम करता है:\n\n1. LocalMiles पर अपना ठहराव बुक कीजिए।\n2. होटल के कन्फ़र्म करते ही अपना डिजिटल पासपोर्ट अनलॉक कीजिए (₹99 में साल भर की सभी यात्राएँ)।\n3. पार्टनर कैफ़े, दुकानों और टूर पर अपना पासपोर्ट कोड दिखाकर ऑफ़र पाइए।\n\nअभी हम ऋषिकेश में हैं, और शहर जल्द आ रहे हैं।\n\n👉 ${url}`,
-    biz: (url: string) => `भौं, स्वागत है! 🐾 कैफ़े, दुकानें, टूर और होटल, सब LocalMiles से जुड़ सकते हैं। होटलों से कोई कमीशन नहीं।\n\n1. साइन अप करें: ${url}\n2. हमारी टीम आपकी लिस्टिंग जाँचकर मंज़ूर करेगी।\n3. हम आपका WhatsApp नंबर जोड़ देंगे, फिर आप यहीं बिना लॉगिन मेहमानों के पासपोर्ट रिडीम कर पाएँगे।`,
+    biz: (url: string) => `हैलो बडी, स्वागत है! 🐾 कैफ़े, दुकानें, टूर और होटल, सब LocalMiles से जुड़ सकते हैं। होटलों से कोई कमीशन नहीं।\n\n1. साइन अप करें: ${url}\n2. हमारी टीम आपकी लिस्टिंग जाँचकर मंज़ूर करेगी।\n3. हम आपका WhatsApp नंबर जोड़ देंगे, फिर आप यहीं बिना लॉगिन मेहमानों के पासपोर्ट रिडीम कर पाएँगे।`,
     talk: (email: string) => `ज़रूर! 😊 हमारी टीम को ${email} पर लिखिए, कोई इंसान (पालतू नहीं) आपको जवाब देगा।`,
   },
 };
@@ -202,7 +202,7 @@ function visitor(input: BotInput): BotReply {
   if (!lang)
     return {
       type: "buttons",
-      body: "Woof! 🐾 I’m Miles from LocalMiles.\nभौं! 🐾 मैं LocalMiles का माइल्स हूँ।\n\nEnglish or Hindi?\nअंग्रेज़ी या हिंदी?",
+      body: "Hello Buddy! 🐾 I’m Miles from LocalMiles.\nहैलो बडी! 🐾 मैं LocalMiles का माइल्स हूँ।\n\nEnglish or Hindi?\nअंग्रेज़ी या हिंदी?",
       buttons: [
         { id: "guest:en", title: "English" },
         { id: "guest:hi", title: "हिंदी" },
