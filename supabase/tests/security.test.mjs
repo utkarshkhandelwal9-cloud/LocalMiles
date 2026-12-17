@@ -345,5 +345,35 @@ await q(`select wa_set_lang('919811100000', 'hi')`);
 await q(`select wa_set_lang('919811100000', 'xx')`);
 ok("number keeps its chosen language", (await q(`select wa_vendor('919811100000') v`))[0].v.lang === "hi");
 
+// WhatsApp bill amount (0013). Earlier redemptions are moved to yesterday so an offer is free again.
+await owner();
+await db.exec(`update redemptions set redeemed_at = redeemed_at - interval '1 day' where booking_id = '${booking.id}'`);
+await db.exec(`update offers set platform_eligible = true, per_passport_limit = null where business_id = '${biz.id}'`);
+await db.exec(`set role service_role`).catch(() => {});
+const wv = (await q(`select wa_check_passport('919811100000', $1, false) r`, [booking.passport_code]))[0].r;
+ok("bot sees the guest's hotel", wv.hotel_name === prop.name, wv.hotel_name);
+const free = wv.offers.find((o) => o.available);
+ok("an offer is still open for the bill test", !!free, JSON.stringify(wv.offers.map((o) => o.reason)));
+if (free) {
+  await q(`select wa_set_pending('919811100000', $1, $2)`, [booking.passport_code.toLowerCase(), free.id]);
+  const pend = (await q(`select wa_pending('919811100000') p`))[0].p;
+  ok("bot remembers the picked offer", pend?.code === booking.passport_code && pend?.offer_id === free.id);
+  ok("other numbers have nothing waiting", (await q(`select wa_pending('919800000000') p`))[0].p === null);
+  ok("no bill, no redemption", (await q(`select wa_redeem('919811100000', $1, $2, null) r`, [booking.passport_code, free.id]))[0].r.ok === false);
+  await owner();
+  await db.exec(`update offers set min_bill = 500 where id = '${free.id}'`);
+  await db.exec(`set role service_role`).catch(() => {});
+  const low = (await q(`select wa_redeem('919811100000', $1, $2, 300) r`, [booking.passport_code, free.id]))[0].r;
+  ok("bill below the minimum is refused", low.ok === false && /at least ₹500/.test(low.reason), low.reason);
+  const good = (await q(`select wa_redeem('919811100000', $1, $2, 850) r`, [booking.passport_code, free.id]))[0].r;
+  ok("redeemed with the bill", good.ok === true && good.bill === 850, JSON.stringify(good));
+  await owner();
+  const [saved] = await q(`select bill_amount, via from redemptions where offer_id = $1 order by redeemed_at desc limit 1`, [free.id]);
+  ok("bill is saved with the redemption", saved.bill_amount === 850 && saved.via === "whatsapp");
+  ok("waiting pick is cleared after redeeming", (await q(`select count(*)::int n from whatsapp_pending`))[0].n === 0);
+}
+await as(null);
+ok("browser can't set or read a waiting pick", !!(await throws(`select wa_pending('919811100000')`)) && !!(await throws(`select wa_set_pending('919811100000', 'AAAA1111', $1)`, [pct.id])));
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

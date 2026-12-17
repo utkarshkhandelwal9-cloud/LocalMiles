@@ -22,6 +22,7 @@ interface CheckRow {
   guests: number;
   check_in: string;
   check_out: string;
+  hotel_name: string | null;
   offers: { id: string; title: string; terms: string; min_bill: number | null; available: boolean; reason: string | null }[];
 }
 
@@ -39,6 +40,7 @@ export function databaseBotStore(phone: string, typed: boolean): BotStore {
             guest: r.guest_first_name,
             guests: r.guests,
             until: day(r.check_out),
+            hotel: r.hotel_name ?? undefined,
             offers: r.offers.map((o): BotOffer => ({ id: o.id, title: o.title, terms: o.terms, minBill: o.min_bill ?? undefined, ok: o.available, reason: o.reason ?? undefined })),
           };
         case "not_started":
@@ -57,10 +59,15 @@ export function databaseBotStore(phone: string, typed: boolean): BotStore {
           return { status: "not-found" };
       }
     },
-    async redeem(_vendor, code, offerId) {
-      const r = await rpc<{ ok: true; title: string; guest_first_name: string; redeemed_at: string } | { ok: false; reason: string }>("wa_redeem", { p_phone: phone, p_code: code, p_offer: offerId });
+    async redeem(_vendor, code, offerId, bill) {
+      const r = await rpc<{ ok: true; title: string; guest_first_name: string; redeemed_at: string; bill: number } | { ok: false; reason: string }>("wa_redeem", { p_phone: phone, p_code: code, p_offer: offerId, p_bill: bill });
       if (!r.ok) return r;
-      return { ok: true, title: r.title, guest: r.guest_first_name, time: new Date(r.redeemed_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) };
+      return { ok: true, title: r.title, guest: r.guest_first_name, bill: r.bill, time: new Date(r.redeemed_at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) };
+    },
+    setPending: async (_vendor, code, offerId) => void (await rpc("wa_set_pending", { p_phone: phone, p_code: code, p_offer: offerId })),
+    async pending() {
+      const p = await rpc<{ code: string; offer_id: string } | null>("wa_pending", { p_phone: phone });
+      return p ? { code: p.code, offerId: p.offer_id } : null;
     },
     today: () => rpc("wa_today", { p_phone: phone }),
     setLang: async (_vendor, lang) => void (await rpc("wa_set_lang", { p_phone: phone, p_lang: lang })),

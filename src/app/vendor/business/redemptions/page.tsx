@@ -29,6 +29,8 @@ export default function Redemptions() {
     .filter((r) => offerId === "all" || r.offerId === offerId)
     .filter((r) => !term || r.code.toLowerCase().includes(term) || r.guestName.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a, b) => b.redeemedAt.localeCompare(a.redeemedAt));
+  const business = list.reduce((sum, r) => sum + (r.billAmount ?? 0), 0);
+  const withBill = list.filter((r) => r.billAmount).length;
   const fmt = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 
   return (
@@ -59,7 +61,7 @@ export default function Redemptions() {
         ) : (
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead className="text-xs uppercase tracking-wider text-ink-muted">
-              <tr className="border-b border-ink/10"><th className="px-5 py-3">When</th><th className="px-3 py-3">Guest</th><th className="px-3 py-3">Passport</th><th className="px-3 py-3">Offer</th><th className="px-3 py-3">Staying at</th><th className="px-5 py-3">Redeemed on</th></tr>
+              <tr className="border-b border-ink/10"><th className="px-5 py-3">When</th><th className="px-3 py-3">Guest</th><th className="px-3 py-3">Passport</th><th className="px-3 py-3">Offer</th><th className="px-3 py-3">Staying at</th><th className="px-3 py-3 text-right">Bill</th><th className="px-5 py-3">Redeemed on</th></tr>
             </thead>
             <tbody className="divide-y divide-ink/10">
               {list.map((r) => (
@@ -69,6 +71,7 @@ export default function Redemptions() {
                   <td className="px-3 py-3 font-mono">{r.code}</td>
                   <td className="px-3 py-3">{r.offerTitle}</td>
                   <td className="px-3 py-3 text-ink-soft">{r.hotelName}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-right">{r.billAmount ? `₹${r.billAmount.toLocaleString("en-IN")}` : <span className="text-ink-muted">–</span>}</td>
                   <td className="px-5 py-3 text-ink-soft">{r.via === "whatsapp" ? "WhatsApp" : "Website"}</td>
                 </tr>
               ))}
@@ -76,7 +79,16 @@ export default function Redemptions() {
           </table>
         )}
       </div>
-      <p className="text-sm text-ink-muted">{list.length} {list.length === 1 ? "redemption" : "redemptions"}</p>
+      <p className="text-sm text-ink-muted">
+        {list.length} {list.length === 1 ? "redemption" : "redemptions"}
+        {business > 0 && (
+          <>
+            {" · "}
+            <span className="font-semibold text-ink">₹{business.toLocaleString("en-IN")}</span> in bills from LocalMiles guests
+            {withBill < list.length && ` (${withBill} of ${list.length} with a bill amount)`}
+          </>
+        )}
+      </p>
     </div>
   );
 }

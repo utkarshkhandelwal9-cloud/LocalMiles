@@ -31,14 +31,18 @@ export interface BotOffer {
 export type BotCheck =
   | { status: "not-found" | "cancelled" | "locked" | "wrong-destination" | "too-many" }
   | { status: "not-started" | "ended"; date: string }
-  | { status: "valid"; guest: string; guests: number; until: string; offers: BotOffer[] };
+  | { status: "valid"; guest: string; guests: number; until: string; hotel?: string; offers: BotOffer[] };
 
-export type BotRedeem = { ok: true; title: string; guest: string; time: string } | { ok: false; reason: string };
+export type BotRedeem = { ok: true; title: string; guest: string; time: string; bill: number } | { ok: false; reason: string };
 
 export interface BotStore {
   vendorByPhone(phone: string): Promise<BotVendor | null>;
   check(vendor: BotVendor, code: string): Promise<BotCheck>;
-  redeem(vendor: BotVendor, code: string, offerId: string): Promise<BotRedeem>;
+  redeem(vendor: BotVendor, code: string, offerId: string, bill: number): Promise<BotRedeem>;
+  /** Remembers the offer the shop picked, while it types the bill amount. */
+  setPending(vendor: BotVendor, code: string, offerId: string): Promise<void>;
+  /** The offer picked in the last 30 minutes, if any. */
+  pending(vendor: BotVendor): Promise<{ code: string; offerId: string } | null>;
   today(vendor: BotVendor): Promise<{ title: string; count: number }[]>;
   /** Remembers the language for this number. */
   setLang(vendor: BotVendor, lang: BotLang): Promise<void>;
@@ -87,6 +91,8 @@ const hiReasons: [RegExp, string][] = [
   [/^Already used with this passport$/, "इस पासपोर्ट पर पहले ही इस्तेमाल हो चुका"],
   [/^Can’t be clubbed with other offers$/, "दूसरे ऑफ़र के साथ नहीं मिल सकता"],
   [/^Can’t be clubbed with “(.+)”$/, "“$1” के साथ नहीं मिल सकता"],
+  [/^Bill amount needed$/, "बिल की रकम चाहिए"],
+  [/^Bill must be at least ₹(\d+)$/, "बिल कम से कम ₹$1 होना चाहिए"],
 ];
 export const reasonIn = (lang: BotLang, reason = "") => (lang === "hi" ? hiReasons.reduce((out, [re, hi]) => (re.test(reason) ? reason.replace(re, hi) : out), reason) : reason);
 
@@ -103,7 +109,7 @@ const T = {
     wrongTown: (town: string) => `🐾 This passport is for a stay in another town. Only guests staying in ${town} can use offers here.`,
     notStarted: (d: string) => `⏳ Not yet! This guest’s stay starts later. Their passport works from *${d}*.`,
     ended: (d: string) => `❌ This passport expired on *${d}*. Hope they had a lovely trip!`,
-    valid: (c: string, guest: string, n: number, until: string) => `✅ *Good to go!* ${c}\n${guest} · ${n} ${n === 1 ? "guest" : "guests"} · until ${until}`,
+    valid: (c: string, guest: string, n: number, until: string, hotel?: string) => `✅ *Good to go!* ${c}\n${guest} · ${n} ${n === 1 ? "guest" : "guests"} · until ${until}${hotel ? `\n🏨 Staying at ${hotel}` : ""}`,
     notAvailable: "Not available right now:",
     noOffers: "No offers to redeem right now. 🐾",
     which: "Which offer is the guest using?",
@@ -111,13 +117,17 @@ const T = {
     more: "More offers",
     first: "Back to first offers",
     minBill: (n: string) => `⚠️ Only if the bill is ₹${n} or more.`,
-    confirm: (title: string, guest: string) => `Redeem *${title}* for ${guest}?`,
+    picked: (title: string, guest: string) => `*${title}* for ${guest}.`,
+    askBill: "💬 Type the total bill amount in ₹, like *850*.",
+    lowBill: (n: string) => `🐾 This offer needs a bill of at least ₹${n}. Type the bill amount again, or go back to the offers.`,
+    noPending: "🐾 I’m not sure which offer that bill is for. Send the guest’s passport code and pick an offer first.",
+    confirm: (title: string, guest: string, bill: string) => `Redeem *${title}* for ${guest}?\nBill: *₹${bill}*`,
     redeemBtn: "Redeem",
     backBtn: "Back to offers",
     inReview: (name: string) => `🐾 Our team is still checking *${name}*. As soon as it’s approved, you can redeem passports right here.`,
     already: (c: string) => `✅ Already done! This was redeemed a moment ago for ${c} and counted once. Go ahead and give the guest their perk.`,
     notRedeemed: (why: string) => `❌ Couldn’t redeem: ${why}.`,
-    redeemed: (title: string, guest: string, c: string, time: string) => `🎉 *Redeemed!* Tail wagging.\n${title}\n${guest} · ${c} · ${time}\n\nGive the guest their perk. It now shows as used on their passport.`,
+    redeemed: (title: string, guest: string, c: string, time: string, bill: string) => `🎉 *Redeemed!* Tail wagging.\n${title}\n${guest} · ${c} · ${time}\nBill: ₹${bill}\n\nGive the guest their perk. It now shows as used on their passport.`,
     anotherBtn: "Add another offer",
     badCode: "🐾 Hmm, that doesn’t smell like a passport code. Codes have 8 letters and numbers, like K7QM 4XPA. Ask the guest to show it again.",
     noneToday: "No redemptions yet today. Send me a passport code to get started. 🐾",
@@ -143,7 +153,7 @@ const T = {
     wrongTown: (town: string) => `🐾 यह पासपोर्ट किसी दूसरे शहर में ठहरने का है। यहाँ सिर्फ़ ${town} में ठहरे मेहमान ऑफ़र ले सकते हैं।`,
     notStarted: (d: string) => `⏳ अभी नहीं! मेहमान का ठहराव बाद में शुरू होगा। पासपोर्ट *${d}* से चलेगा।`,
     ended: (d: string) => `❌ यह पासपोर्ट *${d}* को ख़त्म हो गया। उम्मीद है उनकी यात्रा शानदार रही!`,
-    valid: (c: string, guest: string, n: number, until: string) => `✅ *सब ठीक है!* ${c}\n${guest} · ${n} मेहमान · ${until} तक`,
+    valid: (c: string, guest: string, n: number, until: string, hotel?: string) => `✅ *सब ठीक है!* ${c}\n${guest} · ${n} मेहमान · ${until} तक${hotel ? `\n🏨 ${hotel} में ठहरे हैं` : ""}`,
     notAvailable: "अभी नहीं मिल सकते:",
     noOffers: "अभी रिडीम करने के लिए कोई ऑफ़र नहीं है। 🐾",
     which: "मेहमान कौन-सा ऑफ़र ले रहे हैं?",
@@ -151,13 +161,17 @@ const T = {
     more: "और ऑफ़र",
     first: "पहले ऑफ़र पर लौटें",
     minBill: (n: string) => `⚠️ सिर्फ़ तब, जब बिल ₹${n} या उससे ज़्यादा हो।`,
-    confirm: (title: string, guest: string) => `${guest} के लिए *${title}* रिडीम करें?`,
+    picked: (title: string, guest: string) => `${guest} के लिए *${title}*।`,
+    askBill: "💬 कुल बिल की रकम ₹ में लिखिए, जैसे *850*।",
+    lowBill: (n: string) => `🐾 इस ऑफ़र के लिए बिल कम से कम ₹${n} होना चाहिए। बिल की रकम फिर से लिखिए, या ऑफ़र पर लौटिए।`,
+    noPending: "🐾 मुझे नहीं पता यह बिल किस ऑफ़र का है। पहले मेहमान का पासपोर्ट कोड भेजिए और ऑफ़र चुनिए।",
+    confirm: (title: string, guest: string, bill: string) => `${guest} के लिए *${title}* रिडीम करें?\nबिल: *₹${bill}*`,
     redeemBtn: "रिडीम करें",
     backBtn: "ऑफ़र पर लौटें",
     inReview: (name: string) => `🐾 हमारी टीम अभी *${name}* की जाँच कर रही है। मंज़ूरी मिलते ही आप यहीं पासपोर्ट रिडीम कर पाएँगे।`,
     already: (c: string) => `✅ हो चुका है! ${c} के लिए यह अभी-अभी रिडीम हुआ और एक ही बार गिना गया। मेहमान को उनका ऑफ़र दे दीजिए।`,
     notRedeemed: (why: string) => `❌ रिडीम नहीं हुआ: ${why}।`,
-    redeemed: (title: string, guest: string, c: string, time: string) => `🎉 *रिडीम हो गया!* पूँछ हिल रही है।\n${title}\n${guest} · ${c} · ${time}\n\nमेहमान को उनका ऑफ़र दीजिए। उनके पासपोर्ट पर यह अब इस्तेमाल हुआ दिखेगा।`,
+    redeemed: (title: string, guest: string, c: string, time: string, bill: string) => `🎉 *रिडीम हो गया!* पूँछ हिल रही है।\n${title}\n${guest} · ${c} · ${time}\nबिल: ₹${bill}\n\nमेहमान को उनका ऑफ़र दीजिए। उनके पासपोर्ट पर यह अब इस्तेमाल हुआ दिखेगा।`,
     anotherBtn: "एक और ऑफ़र",
     badCode: "🐾 हम्म, यह पासपोर्ट कोड नहीं लगता। कोड में 8 अक्षर और अंक होते हैं, जैसे K7QM 4XPA। मेहमान से दोबारा दिखाने को कहिए।",
     noneToday: "आज अभी तक कुछ रिडीम नहीं हुआ। शुरू करने के लिए पासपोर्ट कोड भेजिए। 🐾",
@@ -239,7 +253,7 @@ async function showOffers(vendor: BotVendor, code: string, store: BotStore, page
     case "ended":
       return text(m.ended(c.date));
   }
-  const head = m.valid(pretty(code), c.guest, c.guests, c.until);
+  const head = m.valid(pretty(code), c.guest, c.guests, c.until, c.hotel);
   const usable = c.offers.filter((o) => o.ok);
   const blocked = c.offers.filter((o) => !o.ok);
   const unavailable = blocked.length ? `\n\n${m.notAvailable}\n${blocked.slice(0, 5).map((o) => `• ${cut(o.title, 60)}: ${reasonIn(vendor.lang ?? "en", o.reason)}`).join("\n")}` : "";
@@ -257,19 +271,47 @@ async function showOffers(vendor: BotVendor, code: string, store: BotStore, page
   return { type: "list", body: `${head}\n\n${m.which}${unavailable}`, button: m.choose, rows };
 }
 
-async function confirmOffer(vendor: BotVendor, code: string, offerId: string, store: BotStore): Promise<BotReply> {
+const rupees = (n: number) => n.toLocaleString("en-IN");
+
+/** Typed bill amounts: "850", "₹850", "Rs 1,200", "850/-". Whole rupees, up to ₹9,99,999. */
+export function readBill(input: string): number | null {
+  const m = input.trim().match(/^(?:₹|rs\.?|inr)?\s*(\d{1,3}(?:,\d{2,3})*|\d{1,6})(?:\.\d{1,2})?\s*(?:₹|rs\.?|\/-|rupees?)?$/i);
+  if (!m) return null;
+  const n = Math.round(Number(m[1].replace(/,/g, "")));
+  return n > 0 && n < 1_000_000 ? n : null;
+}
+
+/** The shop picked an offer: remember it and ask for the bill. */
+async function pickOffer(vendor: BotVendor, code: string, offerId: string, store: BotStore): Promise<BotReply> {
   const c = await store.check(vendor, code);
   const offer = c.status === "valid" ? c.offers.find((o) => o.id === offerId) : undefined;
   // An old button, or something changed since the list was sent: show the current picture.
   if (c.status !== "valid" || !offer?.ok) return showOffers(vendor, code, store);
+  await store.setPending(vendor, code, offerId);
   const m = t(vendor);
-  const bill = offer.minBill ? `\n\n${m.minBill(offer.minBill.toLocaleString("en-IN"))}` : "";
+  const bill = offer.minBill ? `\n\n${m.minBill(rupees(offer.minBill))}` : "";
   return {
     type: "buttons",
-    body: `${m.confirm(offer.title, c.guest)}${offer.terms ? `\n\n${cut(offer.terms, 400)}` : ""}${bill}`,
+    body: `${m.picked(offer.title, c.guest)}${offer.terms ? `\n\n${cut(offer.terms, 400)}` : ""}${bill}\n\n${m.askBill}`,
+    buttons: [{ id: `offers:${code}:0`, title: m.backBtn }],
+  };
+}
+
+/** The shop typed the bill: check it against the picked offer and ask to confirm. */
+async function confirmBill(vendor: BotVendor, amount: number, store: BotStore): Promise<BotReply> {
+  const m = t(vendor);
+  const p = await store.pending(vendor);
+  if (!p) return text(m.noPending);
+  const c = await store.check(vendor, p.code);
+  const offer = c.status === "valid" ? c.offers.find((o) => o.id === p.offerId) : undefined;
+  if (c.status !== "valid" || !offer?.ok) return showOffers(vendor, p.code, store);
+  if (offer.minBill && amount < offer.minBill) return { type: "buttons", body: m.lowBill(rupees(offer.minBill)), buttons: [{ id: `offers:${p.code}:0`, title: m.backBtn }] };
+  return {
+    type: "buttons",
+    body: m.confirm(offer.title, c.guest, rupees(amount)),
     buttons: [
-      { id: `redeem:${code}:${offerId}`, title: m.redeemBtn },
-      { id: `offers:${code}:0`, title: m.backBtn },
+      { id: `redeem:${p.code}:${p.offerId}:${amount}`, title: m.redeemBtn },
+      { id: `offers:${p.code}:0`, title: m.backBtn },
     ],
   };
 }
@@ -290,17 +332,19 @@ export async function handleMessage(phone: string, input: BotInput, store: BotSt
   }
 
   if ("tap" in input) {
-    const [action, code = "", arg = ""] = input.tap.split(":");
+    const [action, code = "", arg = "", billArg = ""] = input.tap.split(":");
     if (action === "today") return [await todaySummary(vendor, store)];
     if (isCode(code)) {
       if (action === "offers") return [await showOffers(vendor, code, store, Math.max(0, Number(arg) || 0))];
-      if (action === "offer" && arg) return [await confirmOffer(vendor, code, arg, store)];
+      if (action === "offer" && arg) return [await pickOffer(vendor, code, arg, store)];
+      // Buttons from before the bill step have no amount: ask for it.
+      if (action === "redeem" && arg && !readBill(billArg)) return [await pickOffer(vendor, code, arg, store)];
       if (action === "redeem" && arg) {
-        const r = await store.redeem(vendor, code, arg);
+        const r = await store.redeem(vendor, code, arg, readBill(billArg)!);
         // A double tap, or WhatsApp resending a tap we already saved.
         if (!r.ok && r.reason === "Redeemed just now") return [text(m.already(pretty(code)))];
         if (!r.ok) return [text(m.notRedeemed(reasonIn(vendor.lang ?? "en", r.reason)))];
-        return [{ type: "buttons", body: m.redeemed(r.title, r.guest, pretty(code), r.time), buttons: [{ id: `offers:${code}:0`, title: m.anotherBtn }, { id: "today", title: m.todayBtn }] }];
+        return [{ type: "buttons", body: m.redeemed(r.title, r.guest, pretty(code), r.time, rupees(r.bill)), buttons: [{ id: `offers:${code}:0`, title: m.anotherBtn }, { id: "today", title: m.todayBtn }] }];
       }
     }
     return [help(vendor)];
@@ -308,6 +352,8 @@ export async function handleMessage(phone: string, input: BotInput, store: BotSt
 
   const code = findCode(input.text);
   if (code) return [await showOffers(vendor, code, store)];
+  const bill = readBill(input.text);
+  if (bill !== null) return [await confirmBill(vendor, bill, store)];
   if (/\btoday\b|^\s*आज\s*$/i.test(input.text)) return [await todaySummary(vendor, store)];
   // Looks like a mistyped code: some digits, roughly the right length.
   const compact = input.text.replace(/[\s-]/g, "");
