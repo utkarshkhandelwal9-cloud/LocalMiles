@@ -117,7 +117,8 @@ export async function signUpReal(input: {
     email: input.email.trim(),
     password: input.password,
     options: {
-      emailRedirectTo: `${window.location.origin}${input.redirectPath}`,
+      // Lands on a page that signs them in, or says the email is confirmed if the link opened in another browser.
+      emailRedirectTo: `${window.location.origin}/auth/confirmed?next=${encodeURIComponent(input.redirectPath)}`,
       data: { role: input.role, track: input.track, full_name: input.name.trim(), phone: input.phone.trim(), listing: input.listing },
     },
   });

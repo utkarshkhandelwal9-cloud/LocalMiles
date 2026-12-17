@@ -6,9 +6,13 @@ import { Kpi, PageHeader, Panel } from "@/components/vendor/VendorShell";
 import { GeoMap, MapLegend } from "@/components/geo/GeoMap";
 import { activeCampaigns } from "@/lib/geo";
 import { getDestination } from "@/lib/queries";
+import { LiveStats } from "@/components/admin/LiveStats";
+import { getSupabaseBrowser } from "@/lib/supabase/client";
+import { isRealAccountId } from "@/lib/supabase/auth";
 
 export default function AdminOverview() {
-  const { state } = useAdmin();
+  const { state, account } = useAdmin();
+  const real = !!getSupabaseBrowser() && isRealAccountId(account.id);
   const vendors = useBusinessVendors();
   const zones = state.platform.zones;
   const pending = vendors.filter((v) => v.data.geo?.status === "pending");
@@ -19,6 +23,13 @@ export default function AdminOverview() {
   return (
     <div className="space-y-6">
       <PageHeader title="Admin console" description="You control geofence zones, permitted radius, vendor locations, offer eligibility and alert rules. Vendors and travellers can’t change these." />
+      {real && (
+        <section className="space-y-3">
+          <h2 className="font-display text-xl">LocalMiles today</h2>
+          <LiveStats />
+        </section>
+      )}
+      {real && <h2 className="font-display text-xl">Geofencing (preview data)</h2>}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi label="Active zones" value={zones.filter((z) => z.active).length} sub={`of ${zones.length}`} />
         <Kpi label="Locations to review" value={pending.length} />
