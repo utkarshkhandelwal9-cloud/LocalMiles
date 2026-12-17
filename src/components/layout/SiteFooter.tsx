@@ -36,7 +36,7 @@ export function SiteFooter() {
       <div className="border-t border-paper/10">
         <div className="container flex flex-col gap-2 py-6 text-xs text-paper/60 md:flex-row md:justify-between">
           <p>© {new Date().getFullYear()} {site.name}. Now live in Rishikesh. Some listings are samples while we sign up local partners.</p>
-          <p>Photography via Unsplash.</p>
+          <p className="flex flex-wrap gap-x-4 gap-y-1"><Link href="/privacy" className="hover:text-paper">Privacy</Link><Link href="/terms" className="hover:text-paper">Terms</Link><Link href="/data-deletion" className="hover:text-paper">Delete your data</Link><span>Photography via Unsplash.</span></p>
         </div>
       </div>
     </footer>

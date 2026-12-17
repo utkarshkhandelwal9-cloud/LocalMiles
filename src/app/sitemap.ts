@@ -23,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/offers", 0.7, "daily"),
     page("/plan", 0.5, "monthly"),
     page("/blog", 0.8, "weekly"),
+    page("/privacy", 0.2, "monthly"),
+    page("/terms", 0.2, "monthly"),
     ...posts.map((p) => page(`/blog/${p.slug}`, 0.8, "monthly", new Date(p.updated ?? p.published))),
     ...destinations.map((d) => page(`/destinations/${d.slug}`, isLive(d.slug) ? 0.9 : 0.3, isLive(d.slug) ? "weekly" : "monthly")),
     ...live.flatMap((d) => getHotelsByDestination(d.slug).map((h) => page(`/hotels/${h.slug}`, 0.7))),
