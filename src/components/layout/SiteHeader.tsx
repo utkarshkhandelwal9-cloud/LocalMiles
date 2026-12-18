@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { nav } from "@/lib/site";
 import { BrandMark } from "./BrandMark";
 import { Icon } from "@/components/ui/Icon";
@@ -105,7 +106,8 @@ export function SiteHeader() {
         </button>
       </div>
 
-      {open && (
+      {/* Rendered into <body>: the header's slide transform would otherwise squash this fixed menu to zero height. */}
+      {open && createPortal(
         <div id="mobile-menu" className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto bg-paper xl:hidden">
           <nav aria-label="Mobile" className="container flex flex-col py-6">
             {nav.map((item) => (
@@ -128,7 +130,8 @@ export function SiteHeader() {
               Own a hotel or local business? Partner with us
             </Link>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </header>
   );
